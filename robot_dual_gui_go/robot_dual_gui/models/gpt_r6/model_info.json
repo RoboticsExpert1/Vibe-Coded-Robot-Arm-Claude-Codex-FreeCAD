@@ -1,0 +1,253 @@
+{
+ "source": "R6_MarkedGussets_J2Clear.FCStd",
+ "units": "m, kg, rad",
+ "zero_pose": "모든 서보 0° (URDF q=0). URDF 관절각[deg] = 서보 명령각[deg]",
+ "servo_map": "FreeCAD ServoAssembly J1..J6Motion.Servo 속성 = URDF 관절각(deg)",
+ "offset_deg": null,
+ "plastic_density_kg_m3": 1240,
+ "motor_mass_assumptions_kg": {
+  "MG996R": 0.055
+ },
+ "gripper": {
+  "from": "LSC_6-DOF_Robot_arm/robot_6r_gripper (Assy_Gripper)",
+  "mount_face_along_J6_mm": 5.0,
+  "tool_axis_link6": [
+   1.0,
+   0.0,
+   0.0
+  ],
+  "T_lsc_link6_to_this_link6": [
+   [
+    1.0,
+    0.0,
+    0.0,
+    -0.0013
+   ],
+   [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ]
+ },
+ "links": [
+  {
+   "name": "base_link",
+   "mass_kg": 0.2315937854248715,
+   "com_m": [
+    -0.0032032349397623423,
+    6.0569037388159025e-05,
+    0.02461804591082013
+   ],
+   "freecad_parts": [
+    "L0 | pedestal with continuous servo mounting posts",
+    "J1 | MG996R original STEP (11 solids)",
+    "688 radial track roller",
+    "688 radial track roller001",
+    "688 radial track roller002",
+    "J1 servo ear M4x6 | STEP 1",
+    "J1 servo ear M4x6 | STEP 2",
+    "J1 servo ear M4x6 | STEP 3",
+    "J1 servo ear M4x6 | STEP 4",
+    "Bench M4x6 (tapped mounting plate)",
+    "688 track axle | 8 OD x 15 M4 ends",
+    "Roller inner race spacer",
+    "Roller inner race spacer001",
+    "Roller end washer",
+    "Roller axle M4x6",
+    "Roller end washer001",
+    "Roller axle M4x001",
+    "Bench M4x6 (tapped mounting plate)001",
+    "688 track axle | 8 OD x 15 M4 ends001",
+    "Roller inner race spacer002",
+    "Roller inner race spacer003",
+    "Roller end washer002",
+    "Roller axle M4x002",
+    "Roller end washer003",
+    "Roller axle M4x003",
+    "Bench M4x6 (tapped mounting plate)002",
+    "688 track axle | 8 OD x 15 M4 ends002",
+    "Roller inner race spacer004",
+    "Roller inner race spacer005",
+    "Roller end washer004",
+    "Roller axle M4x004",
+    "Roller end washer005",
+    "Roller axle M4x005"
+   ]
+  },
+  {
+   "name": "link_1",
+   "mass_kg": 0.21576355391759258,
+   "com_m": [
+    -2.5773553980739785e-06,
+    0.01101335267594941,
+    0.025469511116309056
+   ],
+   "freecad_parts": [
+    "L1 | ribbed bearing and motor tower feet",
+    "C2 | 688 axial cartridge",
+    "J1 four-hole horn",
+    "J2 | MG996R original STEP (11 solids)",
+    "J2 opposite 688",
+    "J1 horn M3x4",
+    "J1 horn M3x001",
+    "J1 horn M3x002",
+    "J1 horn M3x003",
+    "J2 servo ear M4x6 | STEP 1",
+    "J2 servo ear M4x6 | STEP 2",
+    "J2 servo ear M4x6 | STEP 3",
+    "J2 servo ear M4x6 | STEP 4",
+    "J2 cartridge M4x6 1",
+    "J2 cartridge M4x6 2"
+   ]
+  },
+  {
+   "name": "link_2",
+   "mass_kg": 0.12639959755388783,
+   "com_m": [
+    0.045836476211153346,
+    -0.03828054157089552,
+    -0.005744255699978243
+   ],
+   "freecad_parts": [
+    "L2 | ribbed elbow motor saddle",
+    "C3 | 688 axial cartridge",
+    "J2 four-hole horn",
+    "J3 | MG996R original STEP (11 solids)",
+    "J3 opposite 688",
+    "J2 horn M3x4",
+    "J2 horn M3x001",
+    "J2 horn M3x002",
+    "J2 horn M3x003",
+    "J3 servo ear M4x6 | STEP 1",
+    "J3 servo ear M4x6 | STEP 2",
+    "J3 servo ear M4x6 | STEP 3",
+    "J3 servo ear M4x6 | STEP 4",
+    "J2 steel sleeve OD8 x 12 M4 through",
+    "Moving cheek M4x6",
+    "Inner-race shim",
+    "Outboard inner-race spacer",
+    "Trunnion end washer",
+    "Trunnion outboard M4x6",
+    "J3 cartridge M4x6 1",
+    "J3 cartridge M4x6 2"
+   ]
+  },
+  {
+   "name": "link_3",
+   "mass_kg": 0.08482276568757321,
+   "com_m": [
+    0.0034328907150850112,
+    0.019010492766161697,
+    -6.8279598602709355e-06
+   ],
+   "freecad_parts": [
+    "L3 | tapered roll saddle side rails001",
+    "J3 four-hole horn",
+    "J4 | MG996R original STEP (11 solids)",
+    "J3 horn M3x4",
+    "J3 horn M3x001",
+    "J3 horn M3x002",
+    "J3 horn M3x003",
+    "J4 servo ear M4x6 | STEP 1",
+    "J4 servo ear M4x6 | STEP 2",
+    "J4 servo ear M4x6 | STEP 3",
+    "J4 servo ear M4x6 | STEP 4",
+    "J3 steel sleeve OD8 x 12 M4 through",
+    "Moving cheek M4x001",
+    "Inner-race shim001",
+    "Outboard inner-race spacer001",
+    "Trunnion end washer001",
+    "Trunnion outboard M4x001"
+   ]
+  },
+  {
+   "name": "link_4",
+   "mass_kg": 0.10876479248943297,
+   "com_m": [
+    0.02976442639455857,
+    0.02339124544331602,
+    -1.304553572864465e-05
+   ],
+   "freecad_parts": [
+    "L4 | gusseted fork and open horn holes001",
+    "C5 | 688 axial cartridge",
+    "J4 four-hole horn",
+    "J5 | MG996R original STEP (11 solids)",
+    "J5 opposite 688",
+    "J4 horn M3x4",
+    "J4 horn M3x001",
+    "J4 horn M3x002",
+    "J4 horn M3x003",
+    "J5 servo ear M4x6 | STEP 1",
+    "J5 servo ear M4x6 | STEP 2",
+    "J5 servo ear M4x6 | STEP 3",
+    "J5 servo ear M4x6 | STEP 4",
+    "J5 cartridge M4x6 1",
+    "J5 cartridge M4x6 2"
+   ]
+  },
+  {
+   "name": "link_5",
+   "mass_kg": 0.08663719824609262,
+   "com_m": [
+    0.008962168976870306,
+    -0.020867404168590023,
+    -6.684962707438058e-06
+   ],
+   "freecad_parts": [
+    "L5 | tapered saddle and accessible spline screw",
+    "J5 four-hole horn",
+    "J6 | MG996R original STEP (11 solids)",
+    "J5 horn M3x4",
+    "J5 horn M3x001",
+    "J5 horn M3x002",
+    "J5 horn M3x003",
+    "J6 servo ear M4x6 | STEP 1",
+    "J6 servo ear M4x6 | STEP 2",
+    "J6 servo ear M4x6 | STEP 3",
+    "J6 servo ear M4x6 | STEP 4",
+    "J5 steel sleeve OD8 x 12 M4 through",
+    "Moving cheek M4x002",
+    "Inner-race shim002",
+    "Outboard inner-race spacer002",
+    "Trunnion end washer002",
+    "Trunnion outboard M4x002"
+   ]
+  },
+  {
+   "name": "link_6",
+   "mass_kg": 0.008850333831067703,
+   "com_m": [
+    0.0018123301052889286,
+    -1.960065585195593e-18,
+    3.253222965285918e-17
+   ],
+   "freecad_parts": [
+    "L6 | direct gripper flange",
+    "J6 four-hole horn",
+    "J6 horn M3x4",
+    "J6 horn M3x001",
+    "J6 horn M3x002",
+    "J6 horn M3x003"
+   ]
+  }
+ ],
+ "joint_limits_rad": [
+  0.0,
+  3.141592653589793
+ ]
+}

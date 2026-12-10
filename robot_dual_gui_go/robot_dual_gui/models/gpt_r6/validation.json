@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "source": "R6_MarkedGussets_J2Clear.FCStd",
+  "links": 11,
+  "joints": 10,
+  "arm_revolute_joints": 6,
+  "mesh_instances": 32,
+  "fk_vs_freecad_poses": 12,
+  "fk_vs_freecad_max_position_error_mm": 0.0,
+  "fk_vs_freecad_max_rotation_error_deg": 0.0,
+  "tcp_at_all_servo_90_mm": [
+    -20.0,
+    -0.0,
+    359.5
+  ],
+  "checks": [
+    "URDF parsed by robot_kinematics.RobotModel (GUI 와 같은 코드)",
+    "all mesh references resolve",
+    "무작위 서보각 12 자세에서 URDF FK 링크 프레임 = FreeCAD 조립 링크 프레임",
+    "URDF 관절각 = 서보각: q=s 를 넣고 FreeCAD 에 같은 서보값을 넣어 비교"
+  ],
+  "limitations": [
+    "그리퍼는 LSC 그리퍼 모듈을 툴 플랜지 면에 가상으로 맞춘 것 (실제 장착 브래킷/볼트 구멍 호환은 확인 안 함)",
+    "질량: PLA 1.24 g/cm3 100% 충전 가정, MG996R 55 g, 금속 7.85 g/cm3. 실제 인필에 따라 다름",
+    "0~180° 는 서보 범위이며 자기충돌은 GUI 의 충돌 검사로 막음"
+  ]
+}

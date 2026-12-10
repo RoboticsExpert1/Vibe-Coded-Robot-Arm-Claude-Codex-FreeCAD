@@ -1,0 +1,110 @@
+[
+ {
+  "file": "P01_Base_x1.stl",
+  "orient": "-Z",
+  "desc": "바닥면이 베드",
+  "size_mm": [
+   120.3,
+   120.3,
+   49.2
+  ],
+  "fits_P2S": true,
+  "volume_cm3": 56.0
+ },
+ {
+  "file": "P02_Turntable_x1.stl",
+  "orient": "+Z",
+  "desc": "윗면(타워 접합면)이 베드",
+  "size_mm": [
+   96.3,
+   96.3,
+   7.0
+  ],
+  "fits_P2S": true,
+  "volume_cm3": 33.1
+ },
+ {
+  "file": "P03_ShoulderTower_x1.stl",
+  "orient": "-X",
+  "desc": "막힌 측면이 베드(눕혀서) - J2 굽힘응력이 층 방향",
+  "size_mm": [
+   66.2,
+   42.8,
+   50.0
+  ],
+  "fits_P2S": true,
+  "volume_cm3": 27.2
+ },
+ {
+  "file": "P04_UpperArm_x1.stl",
+  "orient": "+Y",
+  "desc": "막힌 측벽 쪽 옆면이 베드",
+  "size_mm": [
+   109.4,
+   62.1,
+   28.8
+  ],
+  "fits_P2S": true,
+  "volume_cm3": 38.1
+ },
+ {
+  "file": "P05_BearingCap688_x2.stl",
+  "orient": "-Z",
+  "desc": "바깥면이 베드, 포켓 위로",
+  "size_mm": [
+   47.9,
+   28.8,
+   8.0
+  ],
+  "fits_P2S": true,
+  "volume_cm3": 7.2
+ },
+ {
+  "file": "P06_Forearm_x1.stl",
+  "orient": "+Y",
+  "desc": "막힌 측벽 쪽 옆면이 베드",
+  "size_mm": [
+   75.6,
+   66.5,
+   28.8
+  ],
+  "fits_P2S": true,
+  "volume_cm3": 20.2
+ },
+ {
+  "file": "P07_WristRoll_x1.stl",
+  "orient": "+Y",
+  "desc": "막힌 측벽 쪽 옆면이 베드",
+  "size_mm": [
+   35.7,
+   60.2,
+   26.6
+  ],
+  "fits_P2S": true,
+  "volume_cm3": 16.3
+ },
+ {
+  "file": "P08_WristPitch_x1.stl",
+  "orient": "+Y",
+  "desc": "막힌 측벽 쪽 옆면이 베드",
+  "size_mm": [
+   75.6,
+   60.2,
+   28.8
+  ],
+  "fits_P2S": true,
+  "volume_cm3": 19.2
+ },
+ {
+  "file": "P09_ToolFlange_x1.stl",
+  "orient": "+Z",
+  "desc": "툴 장착면이 베드",
+  "size_mm": [
+   43.3,
+   43.3,
+   7.0
+  ],
+  "fits_P2S": true,
+  "volume_cm3": 7.3
+ }
+]

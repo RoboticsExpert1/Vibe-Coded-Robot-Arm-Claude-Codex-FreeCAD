@@ -1,0 +1,467 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="asm_robotarm6_gripper">
+  <!-- 자동 생성: robot_urdf_export/build_urdf.py  (원본: ASM_RobotArm6.FCStd)
+       영점 = 모든 서보 0°.  URDF 관절각[rad] = 서보각[deg] (0~180°) -> LSC 캘리브레이션/펌웨어 그대로 사용 -->
+  <material name="link0_color">
+    <color rgba="0.93 0.22 0.22 1" />
+  </material>
+  <material name="link1_color">
+    <color rgba="1.00 0.55 0.15 1" />
+  </material>
+  <material name="link2_color">
+    <color rgba="0.98 0.85 0.20 1" />
+  </material>
+  <material name="link3_color">
+    <color rgba="0.30 0.80 0.35 1" />
+  </material>
+  <material name="link4_color">
+    <color rgba="0.25 0.70 0.95 1" />
+  </material>
+  <material name="link5_color">
+    <color rgba="0.25 0.35 0.95 1" />
+  </material>
+  <material name="link6_color">
+    <color rgba="0.62 0.35 0.92 1" />
+  </material>
+  <material name="servo">
+    <color rgba="0.18 0.21 0.25 1" />
+  </material>
+  <material name="horn">
+    <color rgba="0.95 0.95 0.95 1" />
+  </material>
+  <material name="metal">
+    <color rgba="0.62 0.64 0.68 1" />
+  </material>
+  <material name="rack">
+    <color rgba="0.96 0.45 0.70 1" />
+  </material>
+  <material name="gear">
+    <color rgba="0.20 0.80 0.75 1" />
+  </material>
+  <link name="base_link">
+    <visual name="visual_link0_printed">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link0_printed.stl" />
+      </geometry>
+      <material name="link0_color" />
+    </visual>
+    <collision name="collision_link0_printed">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link0_printed.stl" />
+      </geometry>
+    </collision>
+    <visual name="visual_link0_servo">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link0_servo.stl" />
+      </geometry>
+      <material name="servo" />
+    </visual>
+    <collision name="collision_link0_servo">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link0_servo.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.00437774747673 8.79747898757e-06 0.0235036100011" rpy="0 0 0" />
+      <mass value="0.1244904964" />
+      <inertia ixx="7.529304981e-05" ixy="-1.80588625e-08" ixz="-1.267568835e-06" iyy="9.048214829e-05" iyz="7.208089097e-09" izz="0.0001133869204" />
+    </inertial>
+  </link>
+  <link name="link_1">
+    <visual name="visual_link1_printed">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link1_printed.stl" />
+      </geometry>
+      <material name="link1_color" />
+    </visual>
+    <collision name="collision_link1_printed">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link1_printed.stl" />
+      </geometry>
+    </collision>
+    <visual name="visual_link1_servo">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link1_servo.stl" />
+      </geometry>
+      <material name="servo" />
+    </visual>
+    <collision name="collision_link1_servo">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link1_servo.stl" />
+      </geometry>
+    </collision>
+    <visual name="visual_link1_metal">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link1_metal.stl" />
+      </geometry>
+      <material name="metal" />
+    </visual>
+    <collision name="collision_link1_metal">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link1_metal.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="-0.000371598467492 -0.00275839465782 0.0247769910749" rpy="0 0 0" />
+      <mass value="0.1356264721" />
+      <inertia ixx="0.0001006297708" ixy="3.449375083e-07" ixz="9.986223213e-07" iyy="8.699690717e-05" iyz="3.69149288e-07" izz="6.821858869e-05" />
+    </inertial>
+  </link>
+  <link name="link_2">
+    <visual name="visual_link2_printed">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link2_printed.stl" />
+      </geometry>
+      <material name="link2_color" />
+    </visual>
+    <collision name="collision_link2_printed">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link2_printed.stl" />
+      </geometry>
+    </collision>
+    <visual name="visual_link2_servo">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link2_servo.stl" />
+      </geometry>
+      <material name="servo" />
+    </visual>
+    <collision name="collision_link2_servo">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link2_servo.stl" />
+      </geometry>
+    </collision>
+    <visual name="visual_link2_metal">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link2_metal.stl" />
+      </geometry>
+      <material name="metal" />
+    </visual>
+    <collision name="collision_link2_metal">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link2_metal.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="-0.0518888259104 0.000385427573066 -0.0293321791396" rpy="0 0 0" />
+      <mass value="0.1169899312" />
+      <inertia ixx="4.097040496e-05" ixy="9.082726419e-07" ixz="-2.477197894e-06" iyy="0.0001042497204" iyz="6.58970793e-08" izz="7.420716416e-05" />
+    </inertial>
+  </link>
+  <link name="link_3">
+    <visual name="visual_link3_printed">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link3_printed.stl" />
+      </geometry>
+      <material name="link3_color" />
+    </visual>
+    <collision name="collision_link3_printed">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link3_printed.stl" />
+      </geometry>
+    </collision>
+    <visual name="visual_link3_servo">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link3_servo.stl" />
+      </geometry>
+      <material name="servo" />
+    </visual>
+    <collision name="collision_link3_servo">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link3_servo.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="-0.0420733684697 0.000491233229957 -0.0205061426956" rpy="0 0 0" />
+      <mass value="0.08887272537" />
+      <inertia ixx="3.425920734e-05" ixy="1.833714684e-07" ixz="6.371880066e-06" iyy="6.470973274e-05" iyz="1.384545282e-07" izz="3.855634717e-05" />
+    </inertial>
+  </link>
+  <link name="link_4">
+    <visual name="visual_link4_printed">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link4_printed.stl" />
+      </geometry>
+      <material name="link4_color" />
+    </visual>
+    <collision name="collision_link4_printed">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link4_printed.stl" />
+      </geometry>
+    </collision>
+    <visual name="visual_link4_servo">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link4_servo.stl" />
+      </geometry>
+      <material name="servo" />
+    </visual>
+    <collision name="collision_link4_servo">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link4_servo.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.00206469482457 0.000550003047409 0.0267455951661" rpy="0 0 0" />
+      <mass value="0.07515222157" />
+      <inertia ixx="1.980395643e-05" ixy="1.09970265e-07" ixz="-1.549953958e-06" iyy="3.006817237e-05" iyz="-2.734068354e-07" izz="1.686356602e-05" />
+    </inertial>
+  </link>
+  <link name="link_5">
+    <visual name="visual_link5_printed">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link5_printed.stl" />
+      </geometry>
+      <material name="link5_color" />
+    </visual>
+    <collision name="collision_link5_printed">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link5_printed.stl" />
+      </geometry>
+    </collision>
+    <visual name="visual_link5_servo">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link5_servo.stl" />
+      </geometry>
+      <material name="servo" />
+    </visual>
+    <collision name="collision_link5_servo">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link5_servo.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="-0.0456922158976 0.000569372807665 -0.0182801810949" rpy="0 0 0" />
+      <mass value="0.07878311253" />
+      <inertia ixx="2.050880607e-05" ixy="8.137014597e-09" ixz="-5.878167466e-06" iyy="4.080281144e-05" iyz="3.891371648e-07" izz="2.71509574e-05" />
+    </inertial>
+  </link>
+  <link name="link_6">
+    <visual name="visual_link6_printed">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link6_printed.stl" />
+      </geometry>
+      <material name="link6_color" />
+    </visual>
+    <collision name="collision_link6_printed">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/link6_printed.stl" />
+      </geometry>
+    </collision>
+    <visual name="visual_gripper_adapter_18">
+      <origin xyz="0 0 -0.0013" rpy="0 -1.57079632679 0" />
+      <geometry>
+        <mesh filename="meshes/part_18.stl" />
+      </geometry>
+      <material name="link6_color" />
+    </visual>
+    <collision name="collision_gripper_adapter_18">
+      <origin xyz="0 0 -0.0013" rpy="0 -1.57079632679 0" />
+      <geometry>
+        <mesh filename="meshes/part_18.stl" />
+      </geometry>
+    </collision>
+    <visual name="visual_gripper_holder">
+      <origin xyz="0 0 -0.0013" rpy="0 -1.57079632679 0" />
+      <geometry>
+        <mesh filename="meshes/gripper_holder.stl" />
+      </geometry>
+      <material name="link6_color" />
+    </visual>
+    <collision name="collision_gripper_holder">
+      <origin xyz="0 0 -0.0013" rpy="0 -1.57079632679 0" />
+      <geometry>
+        <mesh filename="meshes/gripper_holder.stl" />
+      </geometry>
+    </collision>
+    <visual name="visual_gripper_sg90">
+      <origin xyz="0 0 -0.0013" rpy="0 -1.57079632679 0" />
+      <geometry>
+        <mesh filename="meshes/gripper_sg90.stl" />
+      </geometry>
+      <material name="servo" />
+    </visual>
+    <collision name="collision_gripper_sg90">
+      <origin xyz="0 0 -0.0013" rpy="0 -1.57079632679 0" />
+      <geometry>
+        <mesh filename="meshes/gripper_sg90.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.000807299672199 -5.09298164697e-05 0.0223702025013" rpy="0 0 0" />
+      <mass value="0.07802014542" />
+      <inertia ixx="3.808653423e-05" ixy="6.240212703e-07" ixz="-6.602891747e-07" iyy="4.672970706e-05" iyz="5.185320331e-08" izz="4.77579965e-05" />
+    </inertial>
+  </link>
+  <link name="left_finger">
+    <visual name="visual_left_finger">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/gripper_rack_left.stl" />
+      </geometry>
+      <material name="rack" />
+    </visual>
+    <collision name="collision_left_finger">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/gripper_rack_left.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.00626690146304 -0.00940413250448 0.0319564683837" rpy="0 0 0" />
+      <mass value="0.00822444856" />
+      <inertia ixx="1.83586513e-06" ixy="-6.44790521e-07" ixz="-4.33443382e-07" iyy="2.18570761e-06" iyz="-4.95475125e-07" izz="1.96045164e-06" />
+    </inertial>
+  </link>
+  <link name="right_finger">
+    <visual name="visual_right_finger">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/gripper_rack_right.stl" />
+      </geometry>
+      <material name="rack" />
+    </visual>
+    <collision name="collision_right_finger">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/gripper_rack_right.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.00626690146304 0.00939711942137 -0.0320547139979" rpy="0 0 0" />
+      <mass value="0.00822444856" />
+      <inertia ixx="1.83586513e-06" ixy="6.44790521e-07" ixz="4.33443382e-07" iyy="2.18570761e-06" iyz="-4.95475125e-07" izz="1.96045164e-06" />
+    </inertial>
+  </link>
+  <link name="gripper_pinion">
+    <visual name="visual_gripper_pinion">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/gripper_gear.stl" />
+      </geometry>
+      <material name="gear" />
+    </visual>
+    <collision name="collision_gripper_pinion">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/gripper_gear.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="-1.82916563075e-06 1.65424241352e-08 1.77986982809e-08" rpy="0 0 0" />
+      <mass value="0.00192096915" />
+      <inertia ixx="3.21019675e-07" ixy="2.0385674e-13" ixz="2.19338142e-13" iyy="1.63908424e-07" iyz="8.05387499e-09" izz="1.65088517e-07" />
+    </inertial>
+  </link>
+  <joint name="joint_1" type="revolute">
+    <parent link="base_link" />
+    <child link="link_1" />
+    <origin xyz="0 0 0.0511" rpy="0 0 -1.57079632679" />
+    <axis xyz="0 0 1" />
+    <limit lower="0" upper="3.14159265358979" effort="1.0" velocity="1.0" />
+    <dynamics damping=".02" friction="0" />
+  </joint>
+  <joint name="joint_2" type="revolute">
+    <parent link="link_1" />
+    <child link="link_2" />
+    <origin xyz="0 0.0273 0.0492" rpy="-1.57079632679 0 0" />
+    <axis xyz="0 0 1" />
+    <limit lower="0" upper="3.14159265358979" effort="1.0" velocity="1.0" />
+    <dynamics damping=".02" friction="0" />
+  </joint>
+  <joint name="joint_3" type="revolute">
+    <parent link="link_2" />
+    <child link="link_3" />
+    <origin xyz="-0.075 0 0" rpy="0 0 -1.57079632679" />
+    <axis xyz="0 0 1" />
+    <limit lower="0" upper="3.14159265358979" effort="1.0" velocity="1.0" />
+    <dynamics damping=".02" friction="0" />
+  </joint>
+  <joint name="joint_4" type="revolute">
+    <parent link="link_3" />
+    <child link="link_4" />
+    <origin xyz="-0.0766 0 -0.0273" rpy="1.57079632679 0 -1.57079632679" />
+    <axis xyz="0 0 1" />
+    <limit lower="0" upper="3.14159265358979" effort="1.0" velocity="1.0" />
+    <dynamics damping=".02" friction="0" />
+  </joint>
+  <joint name="joint_5" type="revolute">
+    <parent link="link_4" />
+    <child link="link_5" />
+    <origin xyz="0.03 0 0.0382" rpy="-1.57079632679 0 -1.57079632679" />
+    <axis xyz="0 0 1" />
+    <limit lower="0" upper="3.14159265358979" effort="1.0" velocity="1.0" />
+    <dynamics damping=".02" friction="0" />
+  </joint>
+  <joint name="joint_6" type="revolute">
+    <parent link="link_5" />
+    <child link="link_6" />
+    <origin xyz="-0.0766 0 -0.03" rpy="1.57079632679 0 -1.57079632679" />
+    <axis xyz="0 0 1" />
+    <limit lower="0" upper="3.14159265358979" effort="1.0" velocity="1.0" />
+    <dynamics damping=".02" friction="0" />
+  </joint>
+  <!-- 그리퍼: LSC Assy_Gripper (SG90 + 52T 피니언 + 랙 2개) 를 툴 플랜지 면(J6 축 5.0 mm)에 장착.
+       gripper_joint = 랙 하나의 이동량 [m], 0 = 완전히 열림(간격 65.9 mm), + = 닫힘 -->
+  <joint name="gripper_joint" type="prismatic">
+    <parent link="link_6" />
+    <child link="left_finger" />
+    <origin xyz="0 0 0.052" rpy="0 -1.57079632679 0" />
+    <axis xyz="-0 -0.071201990781 -0.997461917323" />
+    <limit lower="0" upper="0.0325" effort="10" velocity="0.05" />
+    <dynamics damping=".02" friction="0" />
+  </joint>
+  <joint name="gripper_right_joint" type="prismatic">
+    <parent link="link_6" />
+    <child link="right_finger" />
+    <origin xyz="0 0 0.052" rpy="0 -1.57079632679 0" />
+    <axis xyz="0 0.071201990781 0.997461917323" />
+    <limit lower="0" upper="0.0325" effort="10" velocity="0.05" />
+    <dynamics damping=".02" friction="0" />
+    <mimic joint="gripper_joint" multiplier="1" offset="0" />
+  </joint>
+  <joint name="gripper_pinion_joint" type="revolute">
+    <parent link="link_6" />
+    <child link="gripper_pinion" />
+    <origin xyz="0 0 0.052" rpy="0 -1.57079632679 0" />
+    <axis xyz="1 -0 -0" />
+    <limit lower="0" upper="1.875000000" effort="0.2" velocity="6" />
+    <dynamics damping=".02" friction="0" />
+    <mimic joint="gripper_joint" multiplier="57.692307692" offset="0" />
+  </joint>
+  <!-- TCP: 두 손가락 패드 중앙, x = 접근 방향, z = 손가락이 닫히는 축 (LSC 와 동일 정의) -->
+  <link name="tool0" />
+  <joint name="tool0_fixed" type="fixed">
+    <parent link="link_6" />
+    <child link="tool0" />
+    <origin xyz="0 0 0.0865" rpy="-0.0712622908505 -1.57079632679 0" />
+  </joint>
+</robot>
