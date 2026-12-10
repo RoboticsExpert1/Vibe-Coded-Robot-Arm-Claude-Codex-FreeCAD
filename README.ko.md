@@ -4,6 +4,8 @@
 
 🌐 [English README](README.md) · 📺 **소개 영상: https://youtu.be/6upWeGuVgj8**
 
+> 📝 이 한국어 설명서의 버튼 이름(정지, 초기 위치 등)은 **한국어 GUI** 기준입니다. 현재 저장소의 GUI 는 영어이고, 한국어 GUI 원본은 git 태그 [1.0-ko](../../tree/v1.0-ko) 에 있습니다. 영어 이름은 [README.md](README.md) 를 보세요.
+
 PCA9685 **1장**으로 6축 로봇 **2대**(+ 그리퍼 2개)를 함께 제어하는 패키지입니다.
 기존 `LSC_6-DOF_Robot_arm` 과 같은 방식(Arduino + PCA9685 + MG996R, 같은 GUI 조작법, 0°/90°/180° 캘리브레이션)을 두 로봇으로 늘렸습니다.
 

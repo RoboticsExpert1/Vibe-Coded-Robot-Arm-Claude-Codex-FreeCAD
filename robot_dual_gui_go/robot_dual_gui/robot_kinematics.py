@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
 robot_kinematics.py
-URDF 파싱, 정기구학(FK), 역기구학(IK), STL 로딩.
-외부 의존성: numpy 만 사용합니다. (GUI 없이 단독 테스트 가능: python robot_kinematics.py)
+URDF parsing, forward kinematics (FK), inverse kinematics (IK), STL loading.
+External dependency: numpy only. (Can be tested standalone without the GUI: python robot_kinematics.py)
 """
 import math
 import os
@@ -13,10 +13,10 @@ import numpy as np
 
 
 # ---------------------------------------------------------------------------
-# 기본 변환 유틸
+# Basic transform utilities
 # ---------------------------------------------------------------------------
 def rot_axis(axis, angle):
-    """단위축 axis 둘레로 angle[rad] 회전하는 3x3 행렬 (Rodrigues)."""
+    """3x3 matrix rotating by angle[rad] about the unit axis (Rodrigues)."""
     a = np.asarray(axis, dtype=float)
     n = np.linalg.norm(a)
     if n < 1e-12:
@@ -32,7 +32,7 @@ def rot_axis(axis, angle):
 
 
 def rpy_to_matrix(roll, pitch, yaw):
-    """URDF 규약 고정축 XYZ: R = Rz(yaw) @ Ry(pitch) @ Rx(roll)."""
+    """URDF convention, fixed-axis XYZ: R = Rz(yaw) @ Ry(pitch) @ Rx(roll)."""
     cr, sr = math.cos(roll), math.sin(roll)
     cp, sp = math.cos(pitch), math.sin(pitch)
     cy, sy = math.cos(yaw), math.sin(yaw)
@@ -51,7 +51,7 @@ def matrix_to_rpy(R):
     if cp > 1e-6:
         roll = math.atan2(R[2, 1], R[2, 2])
         yaw = math.atan2(R[1, 0], R[0, 0])
-    else:  # 짐벌락: yaw=0 으로 고정
+    else:  # gimbal lock: fix yaw = 0
         roll = math.atan2(-R[1, 2], R[1, 1])
         yaw = 0.0
     return roll, pitch, yaw
@@ -67,13 +67,13 @@ def make_T(R=None, p=None):
 
 
 def rotvec_from_matrix(R):
-    """회전행렬 -> 회전벡터(axis*angle)."""
+    """Rotation matrix -> rotation vector (axis*angle)."""
     cos_a = max(-1.0, min(1.0, (np.trace(R) - 1.0) * 0.5))
     ang = math.acos(cos_a)
     if ang < 1e-9:
         return np.zeros(3)
     if math.pi - ang < 1e-4:
-        # 180° 근처: 대각 성분으로 축 추정
+        # near 180°: estimate the axis from the diagonal terms
         M = (R + np.eye(3)) * 0.5
         i = int(np.argmax(np.diag(M)))
         axis = M[:, i] / math.sqrt(max(M[i, i], 1e-12))
@@ -83,7 +83,7 @@ def rotvec_from_matrix(R):
 
 
 # ---------------------------------------------------------------------------
-# URDF 모델
+# URDF model
 # ---------------------------------------------------------------------------
 class Joint:
     def __init__(self, name, jtype, parent, child, xyz, rpy, axis,
@@ -118,7 +118,7 @@ class Visual:
 
 
 class RobotModel:
-    """URDF 트리를 읽어 FK/IK 를 제공합니다."""
+    """Reads a URDF tree and provides FK/IK."""
 
     ARM_JOINTS = ["joint_1", "joint_2", "joint_3", "joint_4", "joint_5", "joint_6"]
     GRIPPER_JOINT = "gripper_joint"
@@ -201,7 +201,7 @@ class RobotModel:
         roots = [l for l in self.links if l not in children]
         self.root_link = roots[0] if roots else self.links[0]
 
-        # 링크 순서(부모가 먼저 오도록)
+        # link order (parents first)
         order = [self.root_link]
         changed = True
         while changed:
@@ -212,11 +212,11 @@ class RobotModel:
                     changed = True
         self.link_order = order
 
-        # 팔 체인
+        # arm chain
         self.arm = [self.joints[n] for n in self.ARM_JOINTS]
         self.lower = np.array([j.lower for j in self.arm])
         self.upper = np.array([j.upper for j in self.arm])
-        # tool0 까지 고정 변환(link_6 -> tool0)
+        # fixed transform up to tool0 (link_6 -> tool0)
         self.T_flange_tcp = np.eye(4)
         link = self.TCP_LINK
         chain = []
@@ -226,7 +226,7 @@ class RobotModel:
         for jt in reversed(chain):
             self.T_flange_tcp = self.T_flange_tcp @ jt.T_origin
 
-        # 각 팔 관절 뒤쪽(자식 방향)에 매달린 링크 목록 — 중력 토크 계산용
+        # list of links hanging behind each arm joint (child side) — for the gravity torque calculation
         self.downstream = []
         for jn in self.ARM_JOINTS:
             sub = {self.joints[jn].child}
@@ -244,7 +244,7 @@ class RobotModel:
 
     # ------------------------------------------------------------------
     def all_link_transforms(self, q_arm, gripper=0.0):
-        """모든 링크의 월드 변환 dict. q_arm: 6개 [rad], gripper: [m]."""
+        """Dict of world transforms of all links. q_arm: 6 values [rad], gripper: [m]."""
         values = {n: float(v) for n, v in zip(self.ARM_JOINTS, q_arm)}
         values[self.GRIPPER_JOINT] = float(gripper)
         for jt in self.joints.values():
@@ -258,14 +258,14 @@ class RobotModel:
         return T
 
     def fk(self, q_arm):
-        """tool0 월드 변환 4x4 (q_arm [rad])."""
+        """tool0 world transform 4x4 (q_arm [rad])."""
         T = np.eye(4)
         for jt, q in zip(self.arm, q_arm):
             T = T @ jt.T_origin @ jt.motion(q)
         return T @ self.T_flange_tcp
 
     def fk_frames(self, q_arm):
-        """각 관절의 (원점, 월드축) 과 TCP 변환."""
+        """(origin, world axis) of each joint and the TCP transform."""
         T = np.eye(4)
         origins, axes = [], []
         for jt, q in zip(self.arm, q_arm):
@@ -276,8 +276,8 @@ class RobotModel:
         return np.array(origins), np.array(axes), T @ self.T_flange_tcp
 
     def gravity_torques(self, q_arm, gripper=0.0, payload_kg=0.0, g=9.81):
-        """정적 중력 토크 [N·m], 관절 6개. URDF 질량·무게중심 기준 (가감속·마찰 제외).
-        부호는 URDF 축 방향 기준, 크기는 abs() 로 보면 됩니다."""
+        """Static gravity torque [N·m] for the 6 joints. Based on URDF masses / centers of mass (excluding acceleration and friction).
+        The sign follows the URDF axis direction; use abs() for the magnitude."""
         T = self.all_link_transforms(q_arm, gripper)
         o, z, Tt = self.fk_frames(q_arm)
         gv = np.array([0.0, 0.0, -g])
@@ -303,14 +303,14 @@ class RobotModel:
 
     def ik(self, T_target, q_init, position_only=False, max_iter=150,
            tol_pos=2e-4, tol_rot=math.radians(0.3), lower=None, upper=None):
-        """감쇠 최소자승(DLS) 수치 IK.
-        반환: (성공여부, q[rad], 위치오차[m], 자세오차[rad])"""
+        """Damped least squares (DLS) numerical IK.
+        Returns: (success, q[rad], position error[m], orientation error[rad])"""
         lo = self.lower if lower is None else lower
         hi = self.upper if upper is None else upper
         q = np.clip(np.array(q_init, dtype=float), lo, hi)
         p_t = T_target[:3, 3]
         R_t = T_target[:3, :3]
-        rot_w = 0.15  # 1 rad 자세오차를 0.15 m 위치오차와 같게 취급
+        rot_w = 0.15  # treat 1 rad of orientation error as equal to 0.15 m of position error
         best = (np.inf, q.copy(), np.inf, np.inf)
         lam = 0.02
         for _ in range(max_iter):
@@ -328,7 +328,7 @@ class RobotModel:
             else:
                 Jr = np.vstack([J[:3], rot_w * J[3:]])
                 e = np.concatenate([e_p, rot_w * e_r])
-            # 한 번에 너무 크게 가지 않도록 오차 제한
+            # limit the error so a single step does not go too far
             en = np.linalg.norm(e)
             if en > 0.03:
                 e = e * (0.03 / en)
@@ -343,8 +343,8 @@ class RobotModel:
         return ok, q, ep, er
 
     def ik_robust(self, T_target, q_init, position_only=False, tries=6, seed=None):
-        """특이점 근처에서 멈출 때를 대비해 초기값을 조금씩 흔들어 재시도.
-        성공한 해 중 q_init 에 가장 가까운 해를 반환."""
+        """Retry with slightly perturbed initial values in case it stalls near a singularity.
+        Returns the successful solution closest to q_init."""
         ok, q, ep, er = self.ik(T_target, q_init, position_only)
         if ok:
             return ok, q, ep, er
@@ -363,10 +363,10 @@ class RobotModel:
 
 
 # ---------------------------------------------------------------------------
-# STL 로딩 (+선택적 버텍스 클러스터링 단순화)
+# STL loading (+ optional vertex-clustering simplification)
 # ---------------------------------------------------------------------------
 def load_stl(path):
-    """STL -> (N,3,3) float32 삼각형 배열. 바이너리/ASCII 모두 지원."""
+    """STL -> (N,3,3) float32 triangle array. Supports both binary and ASCII."""
     with open(path, "rb") as f:
         data = f.read()
     if len(data) >= 84:
@@ -385,7 +385,7 @@ def load_stl(path):
 
 
 def simplify_triangles(tris, cell=0.001):
-    """버텍스 클러스터링(격자 cell[m])으로 표시용 메시를 단순화."""
+    """Simplify the display mesh by vertex clustering (grid cell [m])."""
     if cell <= 0 or len(tris) == 0:
         return tris
     v = tris.reshape(-1, 3)
@@ -399,7 +399,7 @@ def simplify_triangles(tris, cell=0.001):
     f = inv.reshape(-1, 3)
     good = (f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])
     f = f[good]
-    # 중복 면 제거
+    # remove duplicate faces
     fs = np.sort(f, axis=1)
     _, idx = np.unique(fs, axis=0, return_index=True)
     f = f[np.sort(idx)]
@@ -414,7 +414,7 @@ if __name__ == "__main__":
     T = m.fk(q90)
     print("TCP @ all 90deg  xyz[mm] =", np.round(T[:3, 3] * 1000, 2),
           " rpy[deg] =", np.round(np.degrees(matrix_to_rpy(T[:3, :3])), 2))
-    # IK 왕복 테스트
+    # IK round-trip test
     rng = np.random.default_rng(0)
     ok_n = 0
     for _ in range(50):
@@ -422,4 +422,4 @@ if __name__ == "__main__":
         Tt = m.fk(qt)
         ok, q, ep, er = m.ik(Tt, qt + rng.normal(0, 0.1, 6))
         ok_n += ok
-    print("IK 성공률 (근방 초기값):", ok_n, "/ 50")
+    print("IK success rate (nearby initial values):", ok_n, "/ 50")

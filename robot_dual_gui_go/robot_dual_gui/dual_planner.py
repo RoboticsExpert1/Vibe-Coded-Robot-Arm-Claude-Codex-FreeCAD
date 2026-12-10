@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-dual_planner.py — 두 로봇 동시 이동 경로 계획 (충돌 회피 + 토크가 작은 경로)
+dual_planner.py — path planning for moving two robots at once (collision avoidance + low-torque paths)
 
-  1) 경유점 조합 후보: 직접 관절보간 / 토크가 작은 '접은 자세' 를 거치는 경로 등 (로봇별 후보 x 후보)
-     -> 이동 중 중력 토크 합(+이동량 벌점)이 작은 순으로 충돌 검사, 처음 통과한 경로 선택
-  2) 모두 막히면 12축(두 로봇 관절) RRT-Connect 로 우회 경로 탐색 + 지름길 다듬기
-  3) 그래도 실패하면 막힌 자세·충돌 위치를 돌려줌 (GUI 가 빨간 점으로 표시)
-두 로봇은 같은 진행률로 움직임 (각 구간에서 동시에 출발·도착).
+  1) Waypoint combinations: direct joint interpolation / paths through low-torque 'folded poses' etc. (candidates per robot x candidates)
+     -> collision-check in order of smallest gravity-torque sum (+ motion penalty) and pick the first path that passes
+  2) If all are blocked, search a detour with RRT-Connect in 12-axis space (both robots' joints) + shortcut smoothing
+  3) If it still fails, return the blocked pose / collision location (the GUI shows red dots)
+Both robots move at the same progress rate (start and arrive together in each segment).
 """
 import math
 import time
@@ -20,7 +20,7 @@ GROUP_LINK = {"tool": "link_6"}
 
 
 class RobotCtx:
-    """계획/검사에 필요한 로봇 1대 정보"""
+    """Information about one robot needed for planning / checking"""
     def __init__(self, name, model, cc, M, lo, hi):
         self.name, self.model, self.cc, self.M = name, model, cc, M
         self.lo, self.hi = np.asarray(lo, float), np.asarray(hi, float)
@@ -37,7 +37,7 @@ class RobotCtx:
         return np.abs(self.model.gravity_torques(np.radians(q_deg), g_m)) / KGCM
 
     def tuck_j23(self):
-        """J2/J3 만 바꿔 중력 토크가 가장 작은 '접은 자세' (J1, J4~J6 = 90° 기준, 충돌 없는 것)"""
+        """The 'folded pose' with the smallest gravity torque found by changing only J2/J3 (J1, J4~J6 = 90°, collision-free)"""
         if self._tuck is None:
             best = None
             for j2 in range(20, 161, 10):
@@ -63,17 +63,17 @@ class DualPlanner:
         self.cross_check = True
         self.cross_margin = 0.002
         self.step_deg = 3.0
-        self.lam = 0.02                # 이동량 벌점 [kg·cm / deg]
-        self.current_limit = None      # [A] 전원 전류 한도 (None = 검사 안 함)
+        self.lam = 0.02                # motion penalty [kg·cm / deg]
+        self.current_limit = None      # [A] supply current limit (None = not checked)
 
     def static_current(self, qa, ga, qb, gb):
-        """두 로봇이 이 자세로 버틸 때 추정 전류 [A] (그리퍼는 물체를 쥔 최악 조건)"""
+        """Estimated current [A] when both robots hold this pose (worst case: gripper holding an object)"""
         return (PB.joint_static(self.a.torques(qa, ga)).sum() + PB.joint_static(self.b.torques(qb, gb)).sum()
                 + 2 * PB.GRIP_WORST_A)
 
-    # ------------------------------------------------------------ 자세 검사
+    # ------------------------------------------------------------ pose check
     def check(self, qa, ga, qb, gb):
-        """문제 없으면 None, 있으면 (설명, 월드 위치 xyz[m], 어느 로봇/쌍)"""
+        """None if fine, otherwise (description, world position xyz[m], which robot / pair)"""
         for r, q, g, o in ((self.a, qa, ga, None), (self.b, qb, gb, None)):
             if self.self_check:
                 h = r.cc.check(q, g)
@@ -82,19 +82,19 @@ class DualPlanner:
                     p = r.world_point(q, g, g1)
                     if g2 != "floor":
                         p = 0.5 * (p + r.world_point(q, g, g2))
-                    return ("%s 자기충돌 %s↔%s" % (r.name, g1, g2), p)
+                    return ("%s self-collision %s↔%s" % (r.name, g1, g2), p)
             if r.torque_check:
                 t = r.torques(q, g)
                 over = [i for i in range(6) if t[i] > r.torque_limit[i]]
                 if over:
                     i = over[0]
-                    return ("%s 토크 초과 J%d %.1f kg·cm" % (r.name, i + 1, t[i]), r.world_point(q, g, "link_%d" % (i + 1) if i else "link_1"))
+                    return ("%s torque exceeded J%d %.1f kg·cm" % (r.name, i + 1, t[i]), r.world_point(q, g, "link_%d" % (i + 1) if i else "link_1"))
         if self.cross_check:
             h = cross_check(self.a.cc, self.a.M, qa, ga, self.b.cc, self.b.M, qb, gb, self.cross_margin)
             if h:
                 ga_, gb_ = h[0]
                 p = 0.5 * (self.a.world_point(qa, ga, ga_) + self.b.world_point(qb, gb, gb_))
-                return ("두 로봇 충돌 %s(%s)↔%s(%s)" % (self.a.name, ga_, self.b.name, gb_), p)
+                return ("robot-to-robot collision %s(%s)↔%s(%s)" % (self.a.name, ga_, self.b.name, gb_), p)
         if self.current_limit:
             I = self.static_current(qa, ga, qb, gb)
             lim = self.current_limit * PB.STATIC_FRAC
@@ -102,18 +102,18 @@ class DualPlanner:
                 ta, tb = self.a.torques(qa, ga), self.b.torques(qb, gb)
                 r, t, q, g = (self.a, ta, qa, ga) if ta.max() >= tb.max() else (self.b, tb, qb, gb)
                 i = int(np.argmax(t))
-                return ("전류 초과: 버티는 전류 %.1f A > %.1f A (%s J%d 토크 %.1f kg·cm 가 큼)" % (
+                return ("current exceeded: holding current %.1f A > %.1f A (%s J%d torque %.1f kg·cm is large)" % (
                     I, lim, r.name, i + 1, t[i]), r.world_point(q, g, "link_%d" % (i + 1)))
         return None
 
-    # ------------------------------------------------------------ 직선(카르테시안) + 관절 혼합 경로
+    # ------------------------------------------------------------ linear (Cartesian) + joint mixed path
     def plan_mixed(self, a0, b0, a1, b1, ga, gb, lines):
-        """lines = {"a": [q...] or None, "b": [q...] or None}  (직선 이동하는 로봇의 촘촘한 관절 경로, 출발 제외)
-        직선 로봇은 그 경로를, 관절 로봇은 직접 관절 보간을 같은 진행률로 따라감. 회피는 하지 않고 검사만."""
+        """lines = {"a": [q...] or None, "b": [q...] or None}  (dense joint path of the robot moving linearly, start excluded)
+        The linear robot follows that path, the joint robot follows direct joint interpolation at the same progress rate. No avoidance, check only."""
         a0, b0, a1, b1 = [np.asarray(x, float) for x in (a0, b0, a1, b1)]
         p = self.check(a1, ga, b1, gb)
         if p:
-            return dict(ok=False, msg="도착 자세 자체가 불가: " + p[0], point=p[1], qa=a1, qb=b1)
+            return dict(ok=False, msg="the goal pose itself is impossible: " + p[0], point=p[1], qa=a1, qb=b1)
         n = max(len(lines[k]) for k in ("a", "b") if lines[k] is not None)
 
         def sample(path, q0, q1, s):
@@ -130,11 +130,11 @@ class DualPlanner:
             pts.append((sample(lines["a"], a0, a1, s), sample(lines["b"], b0, b1, s)))
         f = self.path_problem(pts, ga, gb)
         if f:
-            return dict(ok=False, msg="직선 이동 중 " + f[0], point=f[1], qa=f[2], qb=f[3])
-        return dict(ok=True, path=pts, method="직선(카르테시안)", cost=self.cost(pts, ga, gb))
+            return dict(ok=False, msg="during linear move: " + f[0], point=f[1], qa=f[2], qb=f[3])
+        return dict(ok=True, path=pts, method="linear (Cartesian)", cost=self.cost(pts, ga, gb))
 
     def path_problem(self, pts, ga, gb, skip_first=True):
-        """pts: [(qa, qb), ...] 꺾은선. 첫 문제 지점 (설명, 위치, qa, qb) 또는 None"""
+        """pts: [(qa, qb), ...] polyline. First problem point (description, position, qa, qb) or None"""
         for k in range(len(pts) - 1):
             (a0, b0), (a1, b1) = pts[k], pts[k + 1]
             n = max(1, int(math.ceil(max(np.max(np.abs(a1 - a0)), np.max(np.abs(b1 - b0))) / self.step_deg)))
@@ -146,7 +146,7 @@ class DualPlanner:
                     return (p[0], p[1], qa, qb)
         return None
 
-    # ------------------------------------------------------------ 비용
+    # ------------------------------------------------------------ cost
     def cost(self, pts, ga, gb):
         c = 0.0
         for k in range(len(pts) - 1):
@@ -161,13 +161,13 @@ class DualPlanner:
             c += self.lam * L * 10.0
         return c / 100.0
 
-    # ------------------------------------------------------------ 후보 경유점
+    # ------------------------------------------------------------ candidate waypoints
     def _vias(self, r, q0, q1):
         mid = 0.5 * (q0 + q1)
         j2, j3 = r.tuck_j23()
         tuck = mid.copy(); tuck[1], tuck[2] = j2, j3
         half = mid.copy(); half[1], half[2] = 0.5 * (mid[1] + j2), 0.5 * (mid[2] + j3)
-        # 접은 자세에서 손목 먼저 정리 후 이동 (출발/도착 쪽)
+        # tidy the wrist first in the folded pose, then move (start / goal side)
         t0 = q0.copy(); t0[1], t0[2] = j2, j3
         t1 = q1.copy(); t1[1], t1[2] = j2, j3
         out = [[], [half], [tuck], [t0, t1]]
@@ -175,7 +175,7 @@ class DualPlanner:
 
     @staticmethod
     def _merge(va, vb, a0, a1, b0, b1):
-        """로봇별 경유점 목록 -> 동기 꺾은선 (짧은 쪽은 같은 구간 수가 되게 보간)"""
+        """Per-robot waypoint lists -> synchronized polyline (the shorter one is interpolated to the same number of segments)"""
         n = max(len(va), len(vb))
 
         def fill(v, q0, q1):
@@ -187,39 +187,39 @@ class DualPlanner:
         va, vb = fill(va, a0, a1), fill(vb, b0, b1)
         return [(a0, b0)] + list(zip(va, vb)) + [(a1, b1)]
 
-    # ------------------------------------------------------------ 계획
+    # ------------------------------------------------------------ planning
     def plan(self, a0, b0, a1, b1, ga, gb, time_budget=20.0, progress=None):
-        """반환 dict: ok, path=[(qa,qb)...] (출발 포함), method, cost  /  실패: msg, point, qa, qb"""
+        """Returns dict: ok, path=[(qa,qb)...] (start included), method, cost  /  on failure: msg, point, qa, qb"""
         a0, b0, a1, b1 = [np.asarray(x, float) for x in (a0, b0, a1, b1)]
-        for q, r, nm in ((a1, self.a, "도착"), (b1, self.b, "도착")):
+        for q, r, nm in ((a1, self.a, "goal"), (b1, self.b, "goal")):
             pass
         p = self.check(a1, ga, b1, gb)
         if p:
-            return dict(ok=False, msg="도착 자세 자체가 불가: " + p[0], point=p[1], qa=a1, qb=b1)
+            return dict(ok=False, msg="the goal pose itself is impossible: " + p[0], point=p[1], qa=a1, qb=b1)
         cands = []
         for va in self._vias(self.a, a0, a1):
             for vb in self._vias(self.b, b0, b1):
                 pts = self._merge(va, vb, a0, a1, b0, b1)
-                cands.append((self.cost(pts, ga, gb), pts, "경유 %d/%d" % (len(va), len(vb))))
+                cands.append((self.cost(pts, ga, gb), pts, "via %d/%d" % (len(va), len(vb))))
         cands.sort(key=lambda c: c[0])
         first_fail = None
         for i, (c, pts, nm) in enumerate(cands):
             if progress:
-                progress("경로 후보 %d/%d 검사" % (i + 1, len(cands)))
+                progress("checking path candidate %d/%d" % (i + 1, len(cands)))
             f = self.path_problem(pts, ga, gb)
             if f is None:
-                return dict(ok=True, path=pts, method="토크 최소 " + ("직접" if nm == "경유 0/0" else nm), cost=c)
-            if nm == "경유 0/0":
+                return dict(ok=True, path=pts, method="min torque " + ("direct" if nm == "via 0/0" else nm), cost=c)
+            if nm == "via 0/0":
                 first_fail = f
-        # RRT-Connect (12축)
+        # RRT-Connect (12 axes)
         if progress:
-            progress("우회 경로 탐색 중 (RRT)…")
+            progress("searching detour path (RRT)…")
         path = self._rrt(a0, b0, a1, b1, ga, gb, time_budget, progress)
         if path is not None:
             path = self._shortcut(path, ga, gb)
-            return dict(ok=True, path=path, method="우회(RRT)", cost=self.cost(path, ga, gb))
+            return dict(ok=True, path=path, method="detour (RRT)", cost=self.cost(path, ga, gb))
         if first_fail is None:
-            first_fail = self.path_problem(cands[0][1], ga, gb) or ("경로를 찾지 못함", self.a.M[:3, 3], a1, b1)
+            first_fail = self.path_problem(cands[0][1], ga, gb) or ("no path found", self.a.M[:3, 3], a1, b1)
         return dict(ok=False, msg=first_fail[0], point=first_fail[1], qa=first_fail[2], qb=first_fail[3])
 
     # ------------------------------------------------------------ RRT-Connect
@@ -256,7 +256,7 @@ class DualPlanner:
             x = g if rng.random() < 0.1 else rng.uniform(lo, hi)
             i, _ = extend(T1, x)
             if i is not None:
-                # 다른 나무를 새 점으로 끝까지 당김
+                # pull the other tree all the way to the new point
                 target = T1[i][0]
                 while True:
                     j, reached = extend(T2, target)
@@ -276,7 +276,7 @@ class DualPlanner:
                         return [(p[:6], p[6:]) for p in pts]
             T1, T2 = T2, T1
             if progress and it % 20 == 0:
-                progress("우회 경로 탐색 중 (RRT) %.0f s, 노드 %d" % (time.time() - t0, len(T1) + len(T2)))
+                progress("searching detour path (RRT) %.0f s, nodes %d" % (time.time() - t0, len(T1) + len(T2)))
         return None
 
     def _shortcut(self, path, ga, gb, tries=60):

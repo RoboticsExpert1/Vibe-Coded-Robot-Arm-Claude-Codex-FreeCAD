@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-MG996R x12 (로봇 2대, PCA9685 1장) 0° / 90° / 180° PWM 캘리브레이션 GUI
-- 클로드(ASM_RobotArm6) J1~J6 = CH0,CH1,CH2,CH7,CH4,CH8 (보드 1,2,3,8,5,9번), 지피티(R6_MarkedGussets) J1~J6 = CH10~CH15 (11~16번)
-- 값은 servo_calib_v2.json 에 저장. 예전 servo_calib.json(CH0~5 배치)은 처음 한 번 읽어 옮기기만 하고 수정하지 않음
-- 12채널을 한 화면에서 측정하고 CH0~CH15 전체 표로 calib.h 를 내보냄
-- 아두이노에 servo_calib_firmware.ino 업로드 후 사용
-- 필요 패키지: pip install pyserial
-- 값 단위: PCA9685 tick (0~4095, 50Hz 기준 1 tick ≈ 4.88us)
+MG996R x12 (two robots, one PCA9685) 0° / 90° / 180° PWM calibration GUI
+- Claude (ASM_RobotArm6) J1~J6 = CH0,CH1,CH2,CH7,CH4,CH8 (board pins 1,2,3,8,5,9), GPT (R6_MarkedGussets) J1~J6 = CH10~CH15 (pins 11~16)
+- Values are saved in servo_calib_v2.json. The old servo_calib.json (CH0~5 layout) is only read once to migrate it and is never modified
+- Measure all 12 channels on one screen and export calib.h as a full CH0~CH15 table
+- Upload servo_calib_firmware.ino to the Arduino before use
+- Required package: pip install pyserial
+- Value unit: PCA9685 tick (0~4095, 1 tick ≈ 4.88 us at 50 Hz)
 """
 import json
 import os
@@ -20,24 +20,24 @@ try:
     import serial
     import serial.tools.list_ports
 except ImportError:
-    raise SystemExit("pyserial 이 필요합니다:  pip install pyserial")
+    raise SystemExit("pyserial is required:  pip install pyserial")
 
-# (채널, 기본 이름, 소속)
-# 2026-12-03 채널 변경: 클로드 J4 CH3->CH7, J6 CH5->CH8 (dual_layout.py / dual_servo_controller.ino 와 동일)
+# (channel, default name, owner)
+# 2026-12-03 channel change: Claude J4 CH3->CH7, J6 CH5->CH8 (same as dual_layout.py / dual_servo_controller.ino)
 CLAUDE_CH = [0, 1, 2, 7, 4, 8]
-CHANNELS = [(c, "C-J%d" % (j + 1), "클로드") for j, c in enumerate(CLAUDE_CH)] + \
-           [(c, "G-J%d" % (c - 9), "지피티") for c in range(10, 16)]
+CHANNELS = [(c, "C-J%d" % (j + 1), "Claude") for j, c in enumerate(CLAUDE_CH)] + \
+           [(c, "G-J%d" % (c - 9), "GPT") for c in range(10, 16)]
 NUM_SERVOS = len(CHANNELS)
 BAUD = 115200
-TICK_MIN, TICK_MAX = 80, 620      # 펌웨어와 동일하게 유지
-TICK_DEFAULT = 307                # ≈ 1500us (대략 중앙)
+TICK_MIN, TICK_MAX = 80, 620      # keep identical to the firmware
+TICK_DEFAULT = 307                # ≈ 1500 us (roughly centered)
 PWM_FREQ = 50
 ANGLES = (0, 90, 180)
-SEND_INTERVAL_MS = 30             # 슬라이더 명령 전송 주기(스로틀)
+SEND_INTERVAL_MS = 30             # slider command send interval (throttle)
 HERE = os.path.dirname(os.path.abspath(__file__))
-CALIB_FILE = os.path.join(HERE, "servo_calib_v2.json")      # 새 채널 배치용 (자동 저장)
-OLD_CALIB_FILE = os.path.join(HERE, "servo_calib.json")     # 예전 배치(CH0~5) 측정값: 읽기만 하고 절대 쓰지 않음
-OLD_TO_NEW_CH = {3: 7, 5: 8}                                # 예전 파일을 불러올 때 서보가 옮겨간 채널로
+CALIB_FILE = os.path.join(HERE, "servo_calib_v2.json")      # for the new channel layout (auto-saved)
+OLD_CALIB_FILE = os.path.join(HERE, "servo_calib.json")     # old layout (CH0~5) measurements: read-only, never written
+OLD_TO_NEW_CH = {3: 7, 5: 8}                                # channels the servos moved to when loading the old file
 
 
 def ticks_to_us(t):
@@ -45,7 +45,7 @@ def ticks_to_us(t):
 
 
 def angle_to_ticks(points, deg):
-    """0/90/180 세 점으로 구간별 선형 보간 (펌웨어 예제의 angleToTicks 와 동일)"""
+    """Piecewise linear interpolation through the three points 0/90/180 (same as angleToTicks in the firmware)"""
     deg = max(0.0, min(180.0, float(deg)))
     if deg <= 90:
         a, b, t = points[0], points[90], deg / 90
@@ -54,7 +54,7 @@ def angle_to_ticks(points, deg):
     return int(round(a + (b - a) * t))
 
 
-# ---------------------------------------------------------------- 시리얼
+# ---------------------------------------------------------------- serial
 class SerialLink:
     def __init__(self, rxq):
         self.ser = None
@@ -92,7 +92,7 @@ class SerialLink:
                 self.ser.write((line + "\n").encode())
                 return True
             except Exception as e:
-                self.rxq.put(f"[에러] 전송 실패: {e}")
+                self.rxq.put(f"[error] send failed: {e}")
                 return False
 
     def _reader(self):
@@ -101,7 +101,7 @@ class SerialLink:
             try:
                 data = self.ser.read(64)
             except Exception as e:
-                self.rxq.put(f"[에러] 수신 실패: {e}")
+                self.rxq.put(f"[error] receive failed: {e}")
                 break
             if data:
                 buf += data
@@ -112,7 +112,7 @@ class SerialLink:
                         self.rxq.put(text)
 
 
-# ---------------------------------------------------------------- 채널 1개 UI
+# ---------------------------------------------------------------- UI for one channel
 class ServoRow:
     def __init__(self, app, parent, ch, name="", owner=""):
         self.app = app
@@ -123,16 +123,16 @@ class ServoRow:
         self.point_vars = {a: tk.StringVar(value="—") for a in ANGLES}
         self.test_angle = tk.StringVar(value="45")
         self.info = tk.StringVar()
-        self.active = False      # True 이면 현재 값을 출력 중(또는 출력 대기)
+        self.active = False      # True = currently outputting the value (or about to)
         self.last_sent = None
 
-        f = ttk.LabelFrame(parent, text=f" {ch + 1}번 = CH{ch}   {owner} ")
+        f = ttk.LabelFrame(parent, text=f" Pin {ch + 1} = CH{ch}   {owner} ")
         f.pack(fill="x", padx=8, pady=4)
 
-        # 1행: 이름, 슬라이더, 미세조정, 현재값, OFF
+        # row 1: name, slider, fine adjust, current value, OFF
         r1 = ttk.Frame(f)
         r1.pack(fill="x", padx=6, pady=(4, 2))
-        ttk.Label(r1, text="이름").pack(side="left")
+        ttk.Label(r1, text="Name").pack(side="left")
         ttk.Entry(r1, textvariable=self.name, width=6).pack(side="left", padx=(2, 8))
 
         self.scale = tk.Scale(r1, from_=TICK_MIN, to=TICK_MAX, orient="horizontal",
@@ -149,31 +149,31 @@ class ServoRow:
                   font=("Consolas", 10)).pack(side="left", padx=6)
         ttk.Button(r1, text="OFF", width=5, command=self.off).pack(side="left")
 
-        # 2행: 0/90/180 저장·이동, 각도 테스트
+        # row 2: save / go to 0/90/180, angle test
         r2 = ttk.Frame(f)
         r2.pack(fill="x", padx=6, pady=(2, 6))
         for a in ANGLES:
-            ttk.Button(r2, text=f"{a}° 저장", width=8,
+            ttk.Button(r2, text=f"Save {a}°", width=8,
                        command=lambda a=a: self.store(a)).pack(side="left")
             ttk.Label(r2, textvariable=self.point_vars[a], width=16,
                       font=("Consolas", 10)).pack(side="left", padx=2)
-            ttk.Button(r2, text="이동", width=5,
+            ttk.Button(r2, text="Go", width=5,
                        command=lambda a=a: self.goto_point(a)).pack(side="left", padx=(0, 12))
 
-        ttk.Label(r2, text="각도 테스트").pack(side="left", padx=(8, 2))
+        ttk.Label(r2, text="Angle test").pack(side="left", padx=(8, 2))
         ttk.Entry(r2, textvariable=self.test_angle, width=5).pack(side="left")
-        ttk.Button(r2, text="°로 이동", command=self.goto_angle).pack(side="left", padx=2)
+        ttk.Button(r2, text="° Go", command=self.goto_angle).pack(side="left", padx=2)
 
         self.value.trace_add("write", lambda *_: self._refresh_info())
         self._refresh_info()
 
-    # ---- 표시
+    # ---- display
     def _refresh_info(self):
         try:
             v = self.value.get()
         except tk.TclError:
             return
-        state = "출력중" if self.active else "OFF"
+        state = "ON" if self.active else "OFF"
         self.info.set(f"{v:4d} ({ticks_to_us(v):6.0f}us) {state}")
 
     def _refresh_points(self):
@@ -181,7 +181,7 @@ class ServoRow:
             p = self.points[a]
             self.point_vars[a].set("—" if p is None else f"{p} ({ticks_to_us(p):.0f}us)")
 
-    # ---- 동작
+    # ---- actions
     def _on_user_move(self, _e=None):
         self.active = True
         self._refresh_info()
@@ -203,7 +203,7 @@ class ServoRow:
 
     def store(self, a):
         if not self.active and not messagebox.askyesno(
-                "확인", f"CH{self.ch} 는 현재 출력 OFF 상태입니다.\n그래도 {self.value.get()} 값을 {a}° 로 저장할까요?"):
+                "Confirm", f"CH{self.ch}  is currently OFF.\nSave the value {self.value.get()} as {a}° anyway?"):
             return
         self.points[a] = self.value.get()
         self._refresh_points()
@@ -213,22 +213,22 @@ class ServoRow:
     def goto_point(self, a):
         p = self.points[a]
         if p is None:
-            messagebox.showinfo("알림", f"CH{self.ch} 의 {a}° 값이 아직 저장되지 않았습니다.")
+            messagebox.showinfo("Notice", f"CH{self.ch} has no saved value for {a}° yet.")
             return
         self.set_value(p)
 
     def goto_angle(self):
         if any(self.points[a] is None for a in ANGLES):
-            messagebox.showinfo("알림", f"CH{self.ch}: 0°/90°/180° 세 값을 모두 저장한 뒤 사용할 수 있습니다.")
+            messagebox.showinfo("Notice", f"CH{self.ch}: save all three values 0°/90°/180° before using this.")
             return
         try:
             deg = float(self.test_angle.get())
         except ValueError:
-            messagebox.showerror("오류", "각도를 숫자로 입력해 주세요.")
+            messagebox.showerror("Error", "Enter the angle as a number.")
             return
         self.set_value(angle_to_ticks(self.points, deg))
 
-    # ---- 저장/불러오기
+    # ---- save / load
     def to_dict(self):
         return {"ch": self.ch, "name": self.name.get(),
                 "p0": self.points[0], "p90": self.points[90], "p180": self.points[180]}
@@ -241,11 +241,11 @@ class ServoRow:
         self._refresh_points()
 
 
-# ---------------------------------------------------------------- 메인 앱
+# ---------------------------------------------------------------- main app
 class App:
     def __init__(self, root):
         self.root = root
-        root.title("MG996R x12 PWM 캘리브레이션 - 클로드 CH0,1,2,7,4,8 / 지피티 CH10~15 (PCA9685)")
+        root.title("MG996R x12 PWM calibration - Claude CH0,1,2,7,4,8 / GPT CH10~15 (PCA9685)")
         root.geometry("1180x900")
         self.rxq = queue.Queue()
         self.link = SerialLink(self.rxq)
@@ -253,7 +253,7 @@ class App:
 
         self._build_toolbar()
         self._build_log()
-        # 12채널을 스크롤 가능한 한 화면에
+        # all 12 channels on one scrollable screen
         outer = ttk.Frame(root)
         outer.pack(fill="both", expand=True)
         canvas = tk.Canvas(outer, highlightthickness=0)
@@ -266,14 +266,14 @@ class App:
         sb.pack(side="right", fill="y")
         canvas.bind_all("<MouseWheel>", lambda e: canvas.yview_scroll(int(-e.delta / 120), "units"))
         self.rows = []
-        for owner, title in (("클로드", " 클로드 (ASM_RobotArm6)  -  J1~J6 = 보드 1,2,3,8,5,9번 = CH0,CH1,CH2,CH7,CH4,CH8 "),
-                             ("지피티", " 지피티 (R6_MarkedGussets)  -  보드 11~16번 = CH10~CH15 ")):
+        for owner, title in (("Claude", " Claude (ASM_RobotArm6)  -  J1~J6 = board pins 1,2,3,8,5,9 = CH0,CH1,CH2,CH7,CH4,CH8 "),
+                             ("GPT", " GPT (R6_MarkedGussets)  -  board pins 11~16 = CH10~CH15 ")):
             grp = ttk.LabelFrame(body, text=title)
             grp.pack(fill="x", padx=6, pady=6)
             bar = ttk.Frame(grp)
             bar.pack(fill="x", padx=8, pady=2)
-            ttk.Button(bar, text=f"{owner} 전체 90°", command=lambda o=owner: self.group_90(o)).pack(side="left")
-            ttk.Button(bar, text=f"{owner} 전체 OFF", command=lambda o=owner: self.group_off(o)).pack(side="left", padx=4)
+            ttk.Button(bar, text=f"{owner} all 90°", command=lambda o=owner: self.group_90(o)).pack(side="left")
+            ttk.Button(bar, text=f"{owner} all OFF", command=lambda o=owner: self.group_off(o)).pack(side="left", padx=4)
             for ch, name, ow in CHANNELS:
                 if ow == owner:
                     r = ServoRow(self, grp, ch, name, ow)
@@ -284,38 +284,38 @@ class App:
         if os.path.exists(CALIB_FILE):
             self.load_file(CALIB_FILE, quiet=True)
         elif os.path.exists(OLD_CALIB_FILE):
-            # 처음 실행: 예전 측정값을 새 채널로 옮겨 불러옴 (예전 json 은 그대로 둠)
+            # first run: migrate the old measurements to the new channels (the old json is left untouched)
             self.load_file(OLD_CALIB_FILE, quiet=True, remap=OLD_TO_NEW_CH)
             self.autosave()
-            self.log("예전 servo_calib.json 값을 새 채널(CH3->CH7, CH5->CH8)로 옮겨 servo_calib_v2.json 에 저장 (원본 유지)")
+            self.log("Migrated the old servo_calib.json values to the new channels (CH3->CH7, CH5->CH8) and saved them to servo_calib_v2.json (original kept)")
         self.refresh_ports()
         root.protocol("WM_DELETE_WINDOW", self.on_close)
         root.after(SEND_INTERVAL_MS, self._send_loop)
         root.after(50, self._poll_rx)
 
-    # ---- UI 구성
+    # ---- build UI
     def _build_toolbar(self):
         tb = ttk.Frame(self.root)
         tb.pack(fill="x", padx=8, pady=6)
-        ttk.Label(tb, text="포트").pack(side="left")
+        ttk.Label(tb, text="Port").pack(side="left")
         self.port_var = tk.StringVar()
         self.port_cb = ttk.Combobox(tb, textvariable=self.port_var, width=28, state="readonly")
         self.port_cb.pack(side="left", padx=4)
-        ttk.Button(tb, text="새로고침", command=self.refresh_ports).pack(side="left")
-        self.conn_btn = ttk.Button(tb, text="연결", command=self.toggle_connect)
+        ttk.Button(tb, text="Refresh", command=self.refresh_ports).pack(side="left")
+        self.conn_btn = ttk.Button(tb, text="Connect", command=self.toggle_connect)
         self.conn_btn.pack(side="left", padx=4)
-        self.status = tk.StringVar(value="연결 안 됨")
+        self.status = tk.StringVar(value="Not connected")
         ttk.Label(tb, textvariable=self.status, foreground="#b00").pack(side="left", padx=8)
 
-        ttk.Button(tb, text="calib.h 내보내기", command=self.export_header).pack(side="right")
-        ttk.Button(tb, text="다른 이름 저장", command=self.save_as).pack(side="right", padx=2)
-        ttk.Button(tb, text="불러오기", command=self.load_dialog).pack(side="right", padx=2)
-        ttk.Button(tb, text="전체 OFF", command=self.all_off).pack(side="right", padx=8)
-        ttk.Button(tb, text="calib.h 를 제어기 폴더에 바로 저장", command=self.export_to_controller).pack(side="right", padx=8)
-        ttk.Button(tb, text="전체 90°", command=self.all_90).pack(side="right")
+        ttk.Button(tb, text="Export calib.h", command=self.export_header).pack(side="right")
+        ttk.Button(tb, text="Save as...", command=self.save_as).pack(side="right", padx=2)
+        ttk.Button(tb, text="Load", command=self.load_dialog).pack(side="right", padx=2)
+        ttk.Button(tb, text="All OFF", command=self.all_off).pack(side="right", padx=8)
+        ttk.Button(tb, text="Save calib.h straight into the controller folder", command=self.export_to_controller).pack(side="right", padx=8)
+        ttk.Button(tb, text="All 90°", command=self.all_90).pack(side="right")
 
     def _build_log(self):
-        lf = ttk.LabelFrame(self.root, text=" 로그 ")
+        lf = ttk.LabelFrame(self.root, text=" Log ")
         lf.pack(side="bottom", fill="x", padx=8, pady=(4, 8))
         self.log_text = tk.Text(lf, height=6, state="disabled", font=("Consolas", 9))
         self.log_text.pack(fill="both", expand=True)
@@ -326,7 +326,7 @@ class App:
         self.log_text.see("end")
         self.log_text.configure(state="disabled")
 
-    # ---- 연결
+    # ---- connection
     def refresh_ports(self):
         ports = [f"{p.device} - {p.description}" for p in serial.tools.list_ports.comports()]
         self.port_cb["values"] = ports
@@ -338,29 +338,29 @@ class App:
             self.all_off()
             self.link.close()
             self.ready = False
-            self.conn_btn.config(text="연결")
-            self.status.set("연결 안 됨")
-            self.log("연결 해제")
+            self.conn_btn.config(text="Connect")
+            self.status.set("Not connected")
+            self.log("Disconnected")
             return
         sel = self.port_var.get()
         if not sel:
-            messagebox.showwarning("알림", "포트를 선택해 주세요.")
+            messagebox.showwarning("Notice", "Please select a port.")
             return
         port = sel.split(" - ")[0]
         try:
             self.link.open(port)
         except Exception as e:
-            messagebox.showerror("연결 실패", str(e))
+            messagebox.showerror("Connection failed", str(e))
             return
         self.ready = False
-        for r in self.rows:           # 보드 리셋 후 모든 채널은 OFF 상태
+        for r in self.rows:           # after a board reset all channels are OFF
             r.active = False
             r.last_sent = None
             r._refresh_info()
-        self.conn_btn.config(text="해제")
-        self.status.set(f"{port} 연결됨 - 보드 응답 대기...")
-        self.log(f"{port} 열림")
-        # 보드가 리셋되지 않는 경우를 대비해 2.5초 후 상태 질의
+        self.conn_btn.config(text="Disconnect")
+        self.status.set(f"{port} connected - waiting for the board...")
+        self.log(f"{port} opened")
+        # query the status after 2.5 s in case the board does not reset
         self.root.after(2500, lambda: (not self.ready) and self.link.send("?"))
 
     def _poll_rx(self):
@@ -369,10 +369,10 @@ class App:
                 line = self.rxq.get_nowait()
                 if line.startswith("READY"):
                     self.ready = True
-                    self.status.set(f"준비 완료  ({line})")
+                    self.status.set(f"Ready  ({line})")
                     self.log(line)
                 elif line.startswith("OK P"):
-                    pass              # 슬라이더 응답은 로그 생략
+                    pass              # slider replies are not logged
                 else:
                     self.log(line)
         except queue.Empty:
@@ -388,7 +388,7 @@ class App:
                         r.last_sent = v
         self.root.after(SEND_INTERVAL_MS, self._send_loop)
 
-    # ---- 일괄 동작
+    # ---- batch actions
     def all_off(self):
         for r in self.rows:
             r.active = False
@@ -410,7 +410,7 @@ class App:
         for r in self.rows:
             r.set_value(r.points[90] if r.points[90] is not None else TICK_DEFAULT)
 
-    # ---- 파일
+    # ---- files
     def _data(self):
         return {"pwm_freq": PWM_FREQ, "unit": "pca9685_ticks",
                 "channels": [r.to_dict() for r in self.rows]}
@@ -420,14 +420,14 @@ class App:
             with open(CALIB_FILE, "w", encoding="utf-8") as f:
                 json.dump(self._data(), f, ensure_ascii=False, indent=2)
         except Exception as e:
-            self.log(f"[에러] 자동 저장 실패: {e}")
+            self.log(f"[error] auto-save failed: {e}")
 
     def save_as(self):
         path = filedialog.asksaveasfilename(defaultextension=".json", filetypes=[("JSON", "*.json")])
         if path:
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(self._data(), f, ensure_ascii=False, indent=2)
-            self.log(f"저장: {path}")
+            self.log(f"Saved: {path}")
 
     def load_dialog(self):
         path = filedialog.askopenfilename(filetypes=[("JSON", "*.json")])
@@ -445,21 +445,21 @@ class App:
                 ch = d.get("ch")
                 if remap and ch in remap:
                     d = dict(d, ch=remap[ch])
-                    d.pop("name", None)          # 새 채널의 기본 이름 사용
+                    d.pop("name", None)          # use the new channel's default name
                     ch = d["ch"]
                 if isinstance(ch, int) and ch in self.by_ch:
                     self.by_ch[ch].from_dict(d)
-            self.log(f"불러옴: {path}")
+            self.log(f"Loaded: {path}")
         except Exception as e:
             if not quiet:
-                messagebox.showerror("불러오기 실패", str(e))
-            self.log(f"[에러] 불러오기 실패: {e}")
+                messagebox.showerror("Load failed", str(e))
+            self.log(f"[error] load failed: {e}")
 
     def export_header(self):
         missing = [f"CH{r.ch} {a}°" for r in self.rows for a in ANGLES if r.points[a] is None]
         if missing and not messagebox.askyesno(
-                "미완료 항목", "저장되지 않은 값이 있습니다 (기본값으로 채움):\n" +
-                ", ".join(missing) + "\n\n계속할까요?"):
+                "Incomplete items", "Some values are not saved (filled with defaults):\n" +
+                ", ".join(missing) + "\n\nContinue?"):
             return
         path = filedialog.asksaveasfilename(initialfile="calib.h", defaultextension=".h",
                                             filetypes=[("C header", "*.h")])
@@ -468,16 +468,16 @@ class App:
         self.write_header(path)
 
     def export_to_controller(self):
-        """듀얼 제어기 펌웨어 폴더의 calib.h 에 바로 저장"""
+        """Save straight to calib.h in the dual controller firmware folder"""
         path = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
                                              "robot_dual_gui_go", "robot_dual_gui", "arduino",
                                              "dual_servo_controller", "calib.h"))
         missing = [f"CH{r.ch} {a}°" for r in self.rows for a in ANGLES if r.points[a] is None]
-        if missing and not messagebox.askyesno("미완료 항목", "저장되지 않은 값이 있습니다 (기본값으로 채움):\n"
-                                                + ", ".join(missing) + "\n\n계속할까요?"):
+        if missing and not messagebox.askyesno("Incomplete items", "Some values are not saved (filled with defaults):\n"
+                                                + ", ".join(missing) + "\n\nContinue?"):
             return
         self.write_header(path)
-        messagebox.showinfo("저장", path + "\n\n아두이노 IDE 에서 dual_servo_controller.ino 를 다시 업로드하세요.")
+        messagebox.showinfo("Saved", path + "\n\nRe-upload dual_servo_controller.ino from the Arduino IDE.")
 
     def write_header(self, path):
         defaults = {0: 102, 90: TICK_DEFAULT, 180: 512}
@@ -491,20 +491,20 @@ class App:
 
         nm = {6: "C-GRIP", 9: "G-GRIP"}
         names = ", ".join('"%s"' % (self.by_ch[ch].name.get() if ch in self.by_ch else nm.get(ch, "-")) for ch in range(16))
-        text = f"""// 자동 생성: servo_calib_gui.py  ({time.strftime('%Y-%m-%d %H:%M')})
-// 단위: PCA9685 tick (PWM {PWM_FREQ}Hz, oscillator 27MHz 설정 기준)
+        text = f"""// Auto-generated: servo_calib_gui.py  ({time.strftime('%Y-%m-%d %H:%M')})
+// Unit: PCA9685 tick (PWM {PWM_FREQ} Hz, oscillator set to 27 MHz)
 #pragma once
 #include <Arduino.h>
 
-// 클로드 J1,J2,J3,J4,J5,J6 = CH0,CH1,CH2,CH7,CH4,CH8 / 지피티 J1~J6 = CH10~15 / CH6·CH9 그리퍼는 펌웨어 GRIP_MIN/MAX_US 사용
-const uint8_t  SERVO_COUNT = 16;   // 인덱스 = PCA9685 채널
+// Claude J1,J2,J3,J4,J5,J6 = CH0,CH1,CH2,CH7,CH4,CH8 / GPT J1~J6 = CH10~15 / the CH6·CH9 grippers use GRIP_MIN/MAX_US in the firmware
+const uint8_t  SERVO_COUNT = 16;   // index = PCA9685 channel
 const char*    SERVO_NAME[SERVO_COUNT] = {{ {names} }};
 const uint16_t SERVO_P0[SERVO_COUNT]   = {{ {arr(0)} }};
 const uint16_t SERVO_P90[SERVO_COUNT]  = {{ {arr(90)} }};
 const uint16_t SERVO_P180[SERVO_COUNT] = {{ {arr(180)} }};
 
-// 0~90, 90~180 구간별 선형 보간 (P0 > P180 인 역방향 서보도 동작)
-inline uint16_t angleToTicks(uint8_t i, float deg) {{   // i = 채널 번호
+// piecewise linear interpolation over 0~90 and 90~180 (also works for reversed servos where P0 > P180)
+inline uint16_t angleToTicks(uint8_t i, float deg) {{   // i = channel number
   if (deg < 0) deg = 0;
   if (deg > 180) deg = 180;
   float v;
@@ -515,7 +515,7 @@ inline uint16_t angleToTicks(uint8_t i, float deg) {{   // i = 채널 번호
 """
         with open(path, "w", encoding="utf-8") as f:
             f.write(text)
-        self.log(f"calib.h 내보냄: {path}")
+        self.log(f"calib.h exported: {path}")
 
     def on_close(self):
         if self.link.connected:

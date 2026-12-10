@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
 """
 robot_collision.py
-URDF 충돌 메시를 구(sphere) 묶음으로 근사해서 자기충돌·바닥충돌을 검사합니다. (numpy 만 사용)
+Approximates the URDF collision meshes with groups of spheres and checks self- and floor-collisions (numpy only).
 
-  - 메시 표면을 약 SAMPLE_M 간격으로 촘촘히 샘플링한 뒤, VOXEL_M 격자로 묶어 구로 만듭니다.
-    구 반지름 = 격자 안 점들까지의 최대 거리 → 표면을 빠짐없이 덮는 보수적 근사.
-  - 검사 제외 쌍(허용 충돌 행렬, ACM)은 MoveIt Setup Assistant 와 같은 방식으로 자동 생성합니다.
-      1) 관절로 직접 연결된 링크 (서보가 브래킷 안에 들어가 있어 항상 맞닿음)
-      2) CAD 조립 자세에서 이미 겹쳐 있는 쌍 (실제로는 충돌이 아닌 접촉)
-      3) 무작위 자세 대부분에서 겹치는 쌍 (구조적으로 늘 붙어 있음)
-  - 결과는 collision_cache.npz 에 저장해 두고 URDF/메시가 바뀌면 다시 만듭니다.
+  - The mesh surface is densely sampled at about SAMPLE_M spacing, then grouped on a VOXEL_M grid into spheres.
+    Sphere radius = max distance to the points in the cell → a conservative approximation that covers the surface completely.
+  - Pairs excluded from checking (allowed collision matrix, ACM) are generated automatically in the same way as the MoveIt Setup Assistant.
+      1) Links connected directly by a joint (the servo sits in the bracket, so they always touch)
+      2) Pairs already overlapping in the CAD assembly pose (actually contact, not collision)
+      3) Pairs overlapping in most random poses (structurally always touching)
+  - The result is saved in collision_cache.npz and rebuilt when the URDF / meshes change.
 """
 import hashlib
 import itertools
@@ -19,20 +19,20 @@ import numpy as np
 
 from robot_kinematics import load_stl
 
-SAMPLE_M = 0.002        # 표면 샘플 간격
-VOXEL_M = 0.008         # 구 묶음 격자 크기 기본값 (로봇별로 CollisionChecker(voxel=...) 로 바꿈)
+SAMPLE_M = 0.002        # surface sample spacing
+VOXEL_M = 0.008         # default sphere-grouping grid size (changed per robot with CollisionChecker(voxel=...))
 CACHE_VERSION = 3
-COARSE_M = 0.012        # 2단계 검사용 큰 구 격자 (캐시에는 저장 안 함, 불러올 때 계산)
+COARSE_M = 0.012        # large-sphere grid for the 2-stage check (not stored in the cache, computed on load)
 
-# 링크 묶음: 그리퍼 부품은 link_6 과 한 몸으로 취급
+# link groups: gripper parts are treated as one body with link_6
 GROUP_OF = {"left_finger": "tool", "right_finger": "tool", "gripper_pinion": "tool", "link_6": "tool"}
 
-# CAD 조립(설계) 자세: R6_MarkedGussets_J2Clear 의 ServoAssembly 서보값 전부 90°
-KNOWN_FREE_POSES_DEG = [[90, 90, 90, 90, 90, 90]]   # 기본값 (로봇별 known_free=...)
+# CAD assembly (design) pose: all servo values of ServoAssembly in R6_MarkedGussets_J2Clear = 90°
+KNOWN_FREE_POSES_DEG = [[90, 90, 90, 90, 90, 90]]   # default (per robot known_free=...)
 
 
 def _sample_surface(tris, step):
-    """삼각형 표면을 약 step 간격으로 샘플링 (꼭짓점 + 면적 비례 무작위 점)."""
+    """Sample the triangle surface at about `step` spacing (vertices + area-proportional random points)."""
     a, b, c = tris[:, 0].astype(float), tris[:, 1].astype(float), tris[:, 2].astype(float)
     area = 0.5 * np.linalg.norm(np.cross(b - a, c - a), axis=1)
     n = np.ceil(area / (step * step) * 2.0).astype(int)
@@ -63,26 +63,26 @@ class CollisionChecker:
     def __init__(self, model, cache_path=None, log=print, voxel=None, margin=0.002, known_free=None):
         self.model = model
         self.enabled = True
-        self.margin = margin         # 추가 안전 여유 [m]
+        self.margin = margin         # extra safety margin [m]
         self.voxel = voxel or VOXEL_M
         self.known_free = known_free or KNOWN_FREE_POSES_DEG
         self.floor_check = True
-        self.floor_z = 0.0           # 바닥(베이스 판 밑면) 높이 [m]
+        self.floor_z = 0.0           # floor (underside of the base plate) height [m]
         self.floor_exempt = {"base_link", "link_1"}
         self.log = log
         cache_path = cache_path or os.path.join(model.base_dir, "collision_cache.npz")
         sig = self._signature()
         if not self._load(cache_path, sig):
-            log("충돌 모델 생성 중… (최초 1회, 수 초 소요)")
+            log("Building collision model… (first time only, takes a few seconds)")
             self._build_spheres()
             self._build_acm()
             self._save(cache_path, sig)
         self.pairs = [p for p in itertools.combinations(self.groups, 2)
                       if frozenset(p) not in self.acm]
-        log("충돌 모델: 구 %d개, 검사 쌍 %d개, 제외 쌍 %d개"
+        log("Collision model: %d spheres, %d checked pairs, %d excluded pairs"
             % (sum(len(v[0]) for v in self.sph.values()), len(self.pairs), len(self.acm)))
 
-    # ------------------------------------------------------------------ 생성
+    # ------------------------------------------------------------------ generation
     def _signature(self):
         h = hashlib.md5(str(CACHE_VERSION).encode())
         h.update(open(self.model.urdf_path, "rb").read())
@@ -93,7 +93,7 @@ class CollisionChecker:
         return h.hexdigest()
 
     def _build_spheres(self):
-        """링크별 구 묶음 (각 링크 자기 프레임 기준). 그리퍼 부품은 나중에 현재 자세로 변환."""
+        """Sphere groups per link (in each link's own frame). Gripper parts are transformed to the current pose later."""
         per_link = {}
         for v in self.model.visuals:
             tris = load_stl(v.mesh_path)
@@ -116,15 +116,15 @@ class CollisionChecker:
             g = GROUP_OF.get(l, l)
             if g not in self.groups:
                 self.groups.append(g)
-        # 구 개수 표시용
+        # for displaying the sphere count
         self.sph = {g: (np.vstack([self.link_sph[l][0] for l in ls]),
                         np.concatenate([self.link_sph[l][1] for l in ls]))
                     for g, ls in self.group_links.items()}
         self._make_coarse()
 
     def _make_coarse(self):
-        """R6 전용 가속: 촘촘한 구(3 mm)를 COARSE_M 격자로 묶은 큰 구. 큰 구가 겹칠 때만 촘촘한 구를 비교.
-        큰 구 반지름은 안에 든 작은 구를 모두 덮으므로 결과(충돌 여부)는 촘촘한 구만 쓸 때와 같다."""
+        """R6-only speed-up: large spheres made by grouping the dense (3 mm) spheres on a COARSE_M grid. Dense spheres are compared only when the large ones overlap.
+        The large-sphere radius covers all small spheres inside, so the result (collision or not) is the same as using only the dense spheres."""
         self.link_coarse = {}
         for link, (c, r) in self.link_sph.items():
             key = np.floor(c / COARSE_M).astype(np.int64)
@@ -136,7 +136,7 @@ class CollisionChecker:
             cen /= np.bincount(inv, minlength=k)[:, None]
             rad = np.zeros(k)
             np.maximum.at(rad, inv, np.linalg.norm(c - cen[inv], axis=1) + r)
-            # 큰 구마다 속한 작은 구 번호 (부족한 칸은 -1)
+            # indices of the small spheres belonging to each large sphere (-1 for unused slots)
             cnt = np.bincount(inv, minlength=k)
             pad = -np.ones((k, cnt.max()), dtype=np.int64)
             order = np.argsort(inv, kind="stable")
@@ -148,16 +148,16 @@ class CollisionChecker:
 
     def _build_acm(self):
         acm = set()
-        # 1) 직접 연결
+        # 1) directly connected
         for jt in self.model.joints.values():
             a, b = GROUP_OF.get(jt.parent, jt.parent), GROUP_OF.get(jt.child, jt.child)
             if a != b and a in self.groups and b in self.groups:
                 acm.add(frozenset((a, b)))
-        # 2) CAD 조립 자세에서 겹침
+        # 2) overlapping in the CAD assembly pose
         for q in self.known_free:
             for p in self._colliding_pairs(np.radians(q), 0.0, pairs=None, margin=0.0):
                 acm.add(frozenset(p))
-        # 3) 무작위 자세 90% 이상에서 겹침
+        # 3) overlapping in 90%+ of random poses
         rng = np.random.default_rng(1)
         cnt = {}
         N = 300
@@ -178,7 +178,7 @@ class CollisionChecker:
                 d["r__" + l] = r
             np.savez_compressed(path, **d)
         except Exception as e:
-            self.log("충돌 캐시 저장 실패: %s" % e)
+            self.log("Failed to save collision cache: %s" % e)
 
     def _load(self, path, sig):
         if not os.path.exists(path):
@@ -194,9 +194,9 @@ class CollisionChecker:
         except Exception:
             return False
 
-    # ------------------------------------------------------------------ 검사
+    # ------------------------------------------------------------------ checking
     def _group_static(self):
-        """그룹별로 고정된 배열(반지름, 큰 구-작은 구 인덱스 표)을 한 번만 만들어 둔다."""
+        """Build the per-group fixed arrays (radii, large-sphere / small-sphere index table) only once."""
         self.gstat = {}
         for g, links in self.group_links.items():
             K = max(self.link_coarse[l][3].shape[1] for l in links)
@@ -240,12 +240,12 @@ class CollisionChecker:
             ca, ra, loa, hia, Ca, Ra, pa, rpa = W[a]
             cb, rb, lob, hib, Cb, Rb, pb, rpb = W[b]
             if np.any(loa - m > hib) or np.any(lob - m > hia):
-                continue  # AABB 가 떨어져 있음
-            # 1단계: 큰 구끼리 겹치는 쌍
+                continue  # AABBs are apart
+            # stage 1: pairs of overlapping large spheres
             ii, jj = np.nonzero(((Ca[:, None, :] - Cb[None, :, :]) ** 2).sum(-1) < (Ra[:, None] + Rb[None, :] + m) ** 2)
             if len(ii) == 0:
                 continue
-            # 2단계: 겹친 큰 구 쌍마다 안의 작은 구끼리만 비교 (256쌍씩 묶어서)
+            # stage 2: for each overlapping large-sphere pair, compare only the small spheres inside (in batches of 256 pairs)
             hit = False
             for s in range(0, len(ii), 256):
                 ia, jb = ii[s:s + 256], jj[s:s + 256]
@@ -263,11 +263,11 @@ class CollisionChecker:
         return hits
 
     def check(self, q_deg, gripper_m=0.0, first_only=True):
-        """충돌이면 [(이름, 이름), ...] (바닥은 'floor'), 없으면 []."""
+        """[(name, name), ...] if colliding (floor is 'floor'), otherwise []."""
         if not self.enabled:
             return []
         q = np.radians(q_deg)
-        W = self._world_spheres(q, gripper_m)          # 한 번만 변환해서 링크·바닥 검사에 같이 씀
+        W = self._world_spheres(q, gripper_m)          # transformed once and shared by the link and floor checks
         hits = self._colliding_pairs(q, gripper_m, self.pairs, first_only=first_only, W=W)
         if hits and first_only:
             return hits
@@ -282,7 +282,7 @@ class CollisionChecker:
         return hits
 
     def check_path(self, q_from, q_to, gripper_m=0.0, step_deg=2.0):
-        """관절 선형 보간 경로를 step_deg 간격으로 검사. 반환: (충돌쌍 목록, 충돌 비율 0~1)"""
+        """Check a linear joint-interpolation path at step_deg spacing. Returns: (list of colliding pairs, collision ratio 0~1)"""
         if not self.enabled:
             return [], None
         q_from = np.asarray(q_from, float)
@@ -296,9 +296,9 @@ class CollisionChecker:
         return [], None
 
 
-# ------------------------------------------------------------------ 두 로봇 사이 충돌 (듀얼 제어기)
+# ------------------------------------------------------------------ robot-to-robot collision (dual controller)
 def _to_world(W, M):
-    """로봇 베이스 좌표의 구 묶음 W -> 월드 좌표 (M: 4x4 고정 변환)"""
+    """Sphere groups W in robot-base coordinates -> world coordinates (M: fixed 4x4 transform)"""
     R, t = M[:3, :3], M[:3, 3]
     out = {}
     for g, (c, r, lo, hi, C, Rr, pad, rpad) in W.items():
@@ -326,7 +326,7 @@ def _pair_hit(Wa, Wb, m):
 
 
 def cross_check(cc_a, M_a, q_a_deg, g_a, cc_b, M_b, q_b_deg, g_b, margin=0.002, first_only=True):
-    """로봇 A 와 로봇 B 의 충돌 링크 쌍 [(A그룹, B그룹), ...]. M_a, M_b: 각 로봇 베이스 -> 월드 4x4"""
+    """Colliding link pairs of robot A and robot B [(A group, B group), ...]. M_a, M_b: each robot base -> world 4x4"""
     Wa = _to_world(cc_a._world_spheres(np.radians(q_a_deg), g_a), M_a)
     Wb = _to_world(cc_b._world_spheres(np.radians(q_b_deg), g_b), M_b)
     hits = []
@@ -338,8 +338,8 @@ def cross_check(cc_a, M_a, q_a_deg, g_a, cc_b, M_b, q_b_deg, g_b, margin=0.002, 
                     return hits
     return hits
 
-LINK_KO = {"base_link": "베이스", "link_1": "J1링크", "link_2": "J2링크", "link_3": "J3링크",
-           "link_4": "J4링크", "link_5": "J5링크", "tool": "손목/그리퍼", "floor": "바닥"}
+LINK_KO = {"base_link": "Base", "link_1": "J1 link", "link_2": "J2 link", "link_3": "J3 link",
+           "link_4": "J4 link", "link_5": "J5 link", "tool": "Wrist/Gripper", "floor": "Floor"}
 
 
 def describe(hits):

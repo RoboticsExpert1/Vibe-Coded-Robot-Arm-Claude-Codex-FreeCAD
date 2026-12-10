@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <robot name="asm_robotarm6_gripper">
-  <!-- 자동 생성: robot_urdf_export/build_urdf.py  (원본: ASM_RobotArm6.FCStd)
-       영점 = 모든 서보 0°.  URDF 관절각[rad] = 서보각[deg] (0~180°) -> LSC 캘리브레이션/펌웨어 그대로 사용 -->
+  <!-- Auto-generated: robot_urdf_export/build_urdf.py  (source: ASM_RobotArm6.FCStd)
+       URDF joint angle [deg] = servo angle [deg] (0~180°) -> used as-is with the LSC calibration / firmware (see model_info.json for the zero pose) -->
   <material name="link0_color">
     <color rgba="0.93 0.22 0.22 1" />
   </material>
@@ -429,8 +429,8 @@
     <limit lower="0" upper="3.14159265358979" effort="1.0" velocity="1.0" />
     <dynamics damping=".02" friction="0" />
   </joint>
-  <!-- 그리퍼: LSC Assy_Gripper (SG90 + 52T 피니언 + 랙 2개) 를 툴 플랜지 면(J6 축 5.0 mm)에 장착.
-       gripper_joint = 랙 하나의 이동량 [m], 0 = 완전히 열림(간격 65.9 mm), + = 닫힘 -->
+  <!-- Gripper: LSC Assy_Gripper (SG90 + 52T pinion + 2 racks) mounted on the tool flange face (J6 axis 5.0 mm).
+       gripper_joint = travel of one rack [m], 0 = fully open (gap 65.9 mm), + = closing -->
   <joint name="gripper_joint" type="prismatic">
     <parent link="link_6" />
     <child link="left_finger" />
@@ -457,7 +457,7 @@
     <dynamics damping=".02" friction="0" />
     <mimic joint="gripper_joint" multiplier="57.692307692" offset="0" />
   </joint>
-  <!-- TCP: 두 손가락 패드 중앙, x = 접근 방향, z = 손가락이 닫히는 축 (LSC 와 동일 정의) -->
+  <!-- TCP: center between the two finger pads, x = approach direction, z = axis along which the fingers close (same definition as LSC) -->
   <link name="tool0" />
   <joint name="tool0_fixed" type="fixed">
     <parent link="link_6" />

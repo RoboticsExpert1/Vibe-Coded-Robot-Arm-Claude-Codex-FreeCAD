@@ -1,9 +1,9 @@
 {
  "source": "ASM_RobotArm6.FCStd",
  "units": "m, kg, rad",
- "zero_pose": "URDF 관절각[deg] = 서보 명령각[deg].  서보 전부 90° = 팔이 곧게 선 직립 자세 (조립 기준)",
- "servo_map": "CAD(set_pose)의 J3_OFF/J5_OFF 30° 는 쓰지 않음: CAD 관절각 q = 서보 - 90 (모든 축).  joint_3/joint_5 origin 을 -30° 돌려 반영",
- "note_offset_deg_below": "아래 offset_deg 는 원본 CAD 값(참고용). URDF 에는 적용 안 됨",
+ "zero_pose": "URDF joint angle [deg] = servo command angle [deg].  All servos at 90° = arm standing straight upright (assembly reference)",
+ "servo_map": "The 30° J3_OFF/J5_OFF of the CAD (set_pose) are not used: CAD joint angle q = servo - 90 (all axes).  Reflected by rotating the joint_3/joint_5 origins by -30°",
+ "note_offset_deg_below": "offset_deg below are the original CAD values (for reference). Not applied in the URDF",
  "offset_deg": [
   0.0,
   0.0,

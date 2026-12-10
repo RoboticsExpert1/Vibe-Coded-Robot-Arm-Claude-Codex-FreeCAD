@@ -28,8 +28,7 @@ Printed hardware for this arm (27 small parts: axles, sleeves, spacers, washers)
 
 | Item | Qty | Note |
 | --- | ---: | --- |
-| 688 bearing (8 × 16 × 5 mm) | — | 2 printed bearing caps (`P05_BearingCap688`) are in the design; exact count and fastener list **not yet compiled** — check your build / open an issue |
-| M4 / M3 screws | — | same note as above |
+| 688 bearing (8 × 16 × 5 mm) | 2 | |
 
 ## Base plate
 Shared `base_plate_x1.stl`, holes Ø3.65 mm (M4 tap): 8 holes = Claude, 12 holes = GPT. You also need a work surface / board to mount the plate (M4 tapped).

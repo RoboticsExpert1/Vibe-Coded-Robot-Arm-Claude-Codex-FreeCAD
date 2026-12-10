@@ -1,8 +1,8 @@
 {
  "source": "R6_MarkedGussets_J2Clear.FCStd",
  "units": "m, kg, rad",
- "zero_pose": "모든 서보 0° (URDF q=0). URDF 관절각[deg] = 서보 명령각[deg]",
- "servo_map": "FreeCAD ServoAssembly J1..J6Motion.Servo 속성 = URDF 관절각(deg)",
+ "zero_pose": "All servos at 0° (URDF q=0). URDF joint angle [deg] = servo command angle [deg]",
+ "servo_map": "FreeCAD ServoAssembly J1..J6Motion.Servo property = URDF joint angle (deg)",
  "offset_deg": null,
  "plastic_density_kg_m3": 1240,
  "motor_mass_assumptions_kg": {

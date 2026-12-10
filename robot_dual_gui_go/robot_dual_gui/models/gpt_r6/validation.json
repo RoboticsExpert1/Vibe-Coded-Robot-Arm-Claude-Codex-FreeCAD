@@ -14,14 +14,14 @@
     359.5
   ],
   "checks": [
-    "URDF parsed by robot_kinematics.RobotModel (GUI 와 같은 코드)",
+    "URDF parsed by robot_kinematics.RobotModel (same code as the GUI)",
     "all mesh references resolve",
-    "무작위 서보각 12 자세에서 URDF FK 링크 프레임 = FreeCAD 조립 링크 프레임",
-    "URDF 관절각 = 서보각: q=s 를 넣고 FreeCAD 에 같은 서보값을 넣어 비교"
+    "In 12 random servo-angle poses, the URDF FK link frames = the FreeCAD assembly link frames",
+    "URDF joint angle = servo angle: put q=s, enter the same servo values in FreeCAD, and compare"
   ],
   "limitations": [
-    "그리퍼는 LSC 그리퍼 모듈을 툴 플랜지 면에 가상으로 맞춘 것 (실제 장착 브래킷/볼트 구멍 호환은 확인 안 함)",
-    "질량: PLA 1.24 g/cm3 100% 충전 가정, MG996R 55 g, 금속 7.85 g/cm3. 실제 인필에 따라 다름",
-    "0~180° 는 서보 범위이며 자기충돌은 GUI 의 충돌 검사로 막음"
+    "The gripper is the LSC gripper module virtually fitted to the tool flange face (compatibility of the real mounting bracket / bolt holes was not checked)",
+    "Mass: assumes PLA 1.24 g/cm3 at 100% infill, MG996R 55 g, metal 7.85 g/cm3. Actual values depend on infill",
+    "0~180° is the servo range; self-collision is prevented by the GUI's collision check"
   ]
 }

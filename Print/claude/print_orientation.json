@@ -2,7 +2,7 @@
  {
   "file": "P01_Base_x1.stl",
   "orient": "-Z",
-  "desc": "바닥면이 베드",
+  "desc": "bottom face on the bed",
   "size_mm": [
    120.3,
    120.3,
@@ -14,7 +14,7 @@
  {
   "file": "P02_Turntable_x1.stl",
   "orient": "+Z",
-  "desc": "윗면(타워 접합면)이 베드",
+  "desc": "top face (tower joint face) on the bed",
   "size_mm": [
    96.3,
    96.3,
@@ -26,7 +26,7 @@
  {
   "file": "P03_ShoulderTower_x1.stl",
   "orient": "-X",
-  "desc": "막힌 측면이 베드(눕혀서) - J2 굽힘응력이 층 방향",
+  "desc": "closed side face on the bed (lying down) - J2 bending stress runs along the layers",
   "size_mm": [
    66.2,
    42.8,
@@ -38,7 +38,7 @@
  {
   "file": "P04_UpperArm_x1.stl",
   "orient": "+Y",
-  "desc": "막힌 측벽 쪽 옆면이 베드",
+  "desc": "side face next to the closed wall on the bed",
   "size_mm": [
    109.4,
    62.1,
@@ -50,7 +50,7 @@
  {
   "file": "P05_BearingCap688_x2.stl",
   "orient": "-Z",
-  "desc": "바깥면이 베드, 포켓 위로",
+  "desc": "outer face on the bed, pocket facing up",
   "size_mm": [
    47.9,
    28.8,
@@ -62,7 +62,7 @@
  {
   "file": "P06_Forearm_x1.stl",
   "orient": "+Y",
-  "desc": "막힌 측벽 쪽 옆면이 베드",
+  "desc": "side face next to the closed wall on the bed",
   "size_mm": [
    75.6,
    66.5,
@@ -74,7 +74,7 @@
  {
   "file": "P07_WristRoll_x1.stl",
   "orient": "+Y",
-  "desc": "막힌 측벽 쪽 옆면이 베드",
+  "desc": "side face next to the closed wall on the bed",
   "size_mm": [
    35.7,
    60.2,
@@ -86,7 +86,7 @@
  {
   "file": "P08_WristPitch_x1.stl",
   "orient": "+Y",
-  "desc": "막힌 측벽 쪽 옆면이 베드",
+  "desc": "side face next to the closed wall on the bed",
   "size_mm": [
    75.6,
    60.2,
@@ -98,7 +98,7 @@
  {
   "file": "P09_ToolFlange_x1.stl",
   "orient": "+Z",
-  "desc": "툴 장착면이 베드",
+  "desc": "tool mounting face on the bed",
   "size_mm": [
    43.3,
    43.3,
