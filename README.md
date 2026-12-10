@@ -55,6 +55,8 @@ The GUI creates `sequence.json` (sequences) and `dual_teach.json` (per-robot A/B
 
 ## 1. Parts list (changes compared to one LSC arm)
 
+Full bill of materials: [BOM.md](BOM.md).
+
 | Item | Qty | Note |
 | --- | --- | --- |
 | PCA9685 16-channel servo driver | 1 | address 0x40 |
@@ -179,5 +181,7 @@ Same as the LSC controller, but it operates on the one robot selected by the rad
 
 ## License
 Source-available, **personal use only** — not an open-source license. Redistribution, public re-uploads, and publishing videos/images made with this material require prior written permission from the author. See [LICENSE](LICENSE) (Korean, authoritative) and [LICENSE.en.md](LICENSE.en.md) (English courtesy translation). Third-party dependencies (e.g. PyQt5) keep their own licenses.
+
+Contact / permission requests: **Lsc_robots@naver.com**
 
 Credit: **@로봇공학자 이수철** (Robotics Engineer Sucheol Lee) · YouTube: https://youtu.be/6upWeGuVgj8
